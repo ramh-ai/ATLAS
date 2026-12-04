@@ -1,6 +1,0 @@
-node_modules
-.next
-.local-pg
-.local-storage
-.git
-*.log
