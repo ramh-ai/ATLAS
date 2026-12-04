@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CreditCard, ShieldCheck, Building2 } from "lucide-react";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export function RegisterEventClient({
   event,
@@ -101,17 +102,23 @@ export function RegisterEventClient({
   return (
     <div className="min-h-screen bg-slate-50 py-8 px-4">
       <div className="max-w-2xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <Link
-            href={`/events/${event.slug}`}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00843D] hover:underline"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Retour à la page de l&apos;événement
-          </Link>
-          <Link href="/registrations" className="text-xs font-semibold text-slate-600 hover:underline">
-            Mes inscriptions →
-          </Link>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <img src="/logo-ubma.png" alt="Logo UBMA" className="w-9 h-9 object-contain" />
+            <Link
+              href={`/events/${event.slug}`}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00843D] hover:underline"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Retour à la page de l&apos;événement
+            </Link>
+          </div>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <Link href="/registrations" className="text-xs font-semibold text-slate-600 hover:underline">
+              Mes inscriptions →
+            </Link>
+          </div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">

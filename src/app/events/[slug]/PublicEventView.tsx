@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
+import { useLanguage } from "@/components/LanguageProvider";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import {
   CalendarDays,
   MapPin,
@@ -10,7 +12,6 @@ import {
   FilePlus2,
   UserCheck,
   Clock,
-  Globe,
   ShieldCheck,
   ArrowLeft,
 } from "lucide-react";
@@ -145,20 +146,24 @@ const DICT = {
 };
 
 export function PublicEventView({ event }: PublicEventProps) {
+  const { lang } = useLanguage();
   const isInternational = event.type === "INTERNATIONAL_CONF";
-  const [lang, setLang] = useState<"fr" | "en" | "ar">(isInternational ? "en" : "fr");
-  const t = DICT[lang];
-  const isRtl = lang === "ar";
+  // Preserve default EN display for international conferences if user hasn't forced FR/AR, otherwise follow site lang
+  const effectiveLang = lang;
+  const t = DICT[effectiveLang];
+  const isRtl = effectiveLang === "ar";
 
   const displayTitle =
-    lang === "en" && event.titleEn
+    effectiveLang === "en" && event.titleEn
       ? event.titleEn
-      : lang === "ar" && event.titleAr
+      : effectiveLang === "ar" && event.titleAr
         ? event.titleAr
-        : event.title;
+        : isInternational && event.titleEn && effectiveLang === "fr"
+          ? event.title
+          : event.title;
 
   const displayObjectives =
-    lang === "en" && event.objectivesEn ? event.objectivesEn : event.objectives;
+    effectiveLang === "en" && event.objectivesEn ? event.objectivesEn : event.objectives;
 
   const programmeItems: Array<{ time: string; title: string; speaker?: string }> =
     Array.isArray(event.programmeJson) && event.programmeJson.length > 0
@@ -175,39 +180,16 @@ export function PublicEventView({ event }: PublicEventProps) {
       {/* Top Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#00843D] hover:underline">
-            <ArrowLeft className="w-4 h-4" />
-            {t.back}
-          </Link>
+          <div className="flex items-center gap-3">
+            <img src="/logo-ubma.png" alt="Logo UBMA" className="w-9 h-9 object-contain" />
+            <Link href="/" className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#00843D] hover:underline">
+              <ArrowLeft className="w-4 h-4" />
+              {t.back}
+            </Link>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Language switcher */}
-            <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
-              <Globe className="w-3.5 h-3.5 text-slate-600 mx-1.5" />
-              <button
-                type="button"
-                onClick={() => setLang("fr")}
-                className={`px-2 py-1 rounded-md cursor-pointer ${lang === "fr" ? "bg-[#00843D] text-white shadow-sm" : "text-slate-600"}`}
-              >
-                FR
-              </button>
-              {isInternational && (
-                <button
-                  type="button"
-                  onClick={() => setLang("en")}
-                  className={`px-2 py-1 rounded-md cursor-pointer ${lang === "en" ? "bg-[#00843D] text-white shadow-sm" : "text-slate-600"}`}
-                >
-                  EN
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setLang("ar")}
-                className={`px-2 py-1 rounded-md cursor-pointer ${lang === "ar" ? "bg-[#00843D] text-white shadow-sm" : "text-slate-600"}`}
-              >
-                AR
-              </button>
-            </div>
+            <LanguageSwitcher />
 
             <Link
               href="/verify"
@@ -223,6 +205,11 @@ export function PublicEventView({ event }: PublicEventProps) {
       {/* Hero Banner */}
       <section className="bg-gradient-to-br from-[#00662F] via-[#00843D] to-[#C8252C] text-white py-10 sm:py-14 px-4">
         <div className="max-w-6xl mx-auto space-y-4">
+          <img
+            src="/logo-ubma-wide.png"
+            alt="Université Badji Mokhtar Annaba"
+            className="h-12 sm:h-14 w-auto object-contain"
+          />
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white text-[#C8252C]">
               PUI – R6 • {event.type.replace("_", " ")}

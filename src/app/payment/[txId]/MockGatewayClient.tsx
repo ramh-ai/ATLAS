@@ -96,12 +96,15 @@ export function MockGatewayClient({
   return (
     <div className="min-h-screen bg-white flex items-center justify-center p-4">
       <div className="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
-        <div className="bg-gradient-to-r from-[#00843D] to-[#C8252C] text-white px-6 py-5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-white/90">
-              Passerelle Simulée • {transaction.gateway}
-            </p>
-            <h1 className="text-lg font-bold mt-0.5">Terminal de paiement sécurisé</h1>
+        <div className="bg-gradient-to-r from-[#00843D] to-[#C8252C] text-white px-6 py-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <img src="/logo-ubma.png" alt="Logo UBMA" className="w-10 h-10 object-contain bg-white rounded-lg p-1 shrink-0" />
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-white/90">
+                Passerelle Simulée • {transaction.gateway}
+              </p>
+              <h1 className="text-lg font-bold mt-0.5">Terminal de paiement sécurisé</h1>
+            </div>
           </div>
           <span className="px-3 py-1 rounded-lg bg-white text-[#00843D] font-mono text-sm font-bold">
             {transaction.amount.toLocaleString("fr-FR")} DZD
