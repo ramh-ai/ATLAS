@@ -2,7 +2,13 @@ import { redirect, notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/AppShell";
-import { canManageEvent, canReadEventsAdmin, canValidateEvent } from "@/lib/rbac";
+import {
+  canManageEvent,
+  canReadEventsAdmin,
+  canValidateEventForUser,
+  canViewEventPayments,
+} from "@/lib/rbac";
+import { getValidationChain, isFinalValidationLevel } from "@/lib/event-rules";
 import { EventDetailClient } from "./EventDetailClient";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +26,9 @@ export default async function AdminEventDetailPage({
   const event = await prisma.event.findUnique({
     where: { id },
     include: {
+      faculty: { select: { id: true, code: true, name: true } },
+      department: { select: { id: true, code: true, name: true } },
+      laboratory: { select: { id: true, code: true, name: true } },
       organizer: { select: { id: true, name: true, email: true, affiliation: true, globalRole: true } },
       validations: {
         orderBy: { createdAt: "asc" },
@@ -27,7 +36,8 @@ export default async function AdminEventDetailPage({
       },
       themes: { orderBy: { sortOrder: "asc" } },
       committee: { orderBy: [{ role: "asc" }, { invitedAt: "asc" }] },
-      _count: { select: { submissions: true, registrations: true } },
+      organizingCommittee: { orderBy: [{ role: "asc" }, { invitedAt: "asc" }] },
+      _count: { select: { submissions: true, registrations: true, sessions: true } },
     },
   });
 
@@ -36,7 +46,7 @@ export default async function AdminEventDetailPage({
   const auditLogs = await prisma.auditLog.findMany({
     where: { entityType: "Event", entityId: event.id },
     orderBy: { createdAt: "desc" },
-    take: 15,
+    take: 25,
     include: { actor: { select: { name: true, globalRole: true } } },
   });
 
@@ -44,6 +54,25 @@ export default async function AdminEventDetailPage({
     where: { userId: user.id },
     include: { event: { select: { id: true, slug: true, title: true } } },
   });
+
+  const validationChain = getValidationChain(event.type, event.organizingEntityType);
+  const activeLevel =
+    event.currentValidationLevel ??
+    (event.status === "SUBMITTED"
+      ? validationChain[0]
+      : event.status === "N1_APPROVED"
+        ? "N2"
+        : event.status === "N2_APPROVED"
+          ? "N3"
+          : null);
+
+  const canValidateActive = activeLevel
+    ? canValidateEventForUser(user, event, activeLevel)
+    : false;
+  const isFinalActive = activeLevel
+    ? isFinalValidationLevel(event.type, event.organizingEntityType, activeLevel)
+    : false;
+  const canSeePayments = canViewEventPayments(user, event, event.organizingCommittee);
 
   return (
     <AppShell
@@ -66,9 +95,12 @@ export default async function AdminEventDetailPage({
       <EventDetailClient
         event={JSON.parse(JSON.stringify(event))}
         auditLogs={JSON.parse(JSON.stringify(auditLogs))}
+        validationChain={validationChain}
+        activeValidationLevel={activeLevel}
+        canValidateActive={canValidateActive}
+        isFinalActive={isFinalActive}
         canManage={canManageEvent(user, event)}
-        canValidateN2={canValidateEvent(user.globalRole, "N2") && event.status === "SUBMITTED"}
-        canValidateN3={canValidateEvent(user.globalRole, "N3") && event.status === "N2_APPROVED"}
+        canSeePayments={canSeePayments}
       />
     </AppShell>
   );

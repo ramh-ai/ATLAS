@@ -12,6 +12,8 @@ interface RegItem {
   fullName: string;
   email: string;
   category: string;
+  attendanceMode?: string;
+  onlineCheckinToken?: string | null;
   feeAmount: number;
   paymentStatus: string;
   transactionRef: string | null;
@@ -21,7 +23,7 @@ interface RegItem {
   event: { id: string; slug: string; title: string; startDate: string; venue: string };
   documents: Array<{
     id: string;
-    type: "RECEIPT" | "BADGE" | "CERTIFICATE";
+    type: "RECEIPT" | "BADGE" | "CERTIFICATE" | "CERT_PARTICIPATION";
     verificationCode: string;
     createdAt: string;
   }>;
@@ -64,7 +66,9 @@ export function RegistrationsClient({ registrations }: { registrations: RegItem[
       {registrations.map((reg) => {
         const receipt = reg.documents.find((d) => d.type === "RECEIPT");
         const badge = reg.documents.find((d) => d.type === "BADGE");
-        const certificate = reg.documents.find((d) => d.type === "CERTIFICATE");
+        const certificate = reg.documents.find(
+          (d) => d.type === "CERTIFICATE" || d.type === "CERT_PARTICIPATION"
+        );
 
         const w3Steps: TimelineStep[] = [
           {
@@ -163,6 +167,14 @@ export function RegistrationsClient({ registrations }: { registrations: RegItem[
                       <QrCode className="w-3.5 h-3.5" />
                       Badge QR ({badge.verificationCode})
                     </a>
+                  )}
+                  {reg.attendanceMode === "ONLINE" && reg.onlineCheckinToken && (
+                    <Link
+                      href={`/checkin/${reg.onlineCheckinToken}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#00662F] text-white text-xs font-semibold hover:bg-[#005025]"
+                    >
+                      Lien connexion / pointage en ligne
+                    </Link>
                   )}
                   {certificate && (
                     <>

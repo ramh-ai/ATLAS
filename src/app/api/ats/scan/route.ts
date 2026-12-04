@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { canScanBadges, forbiddenResponse, requireAuth } from "@/lib/rbac";
+import { canScanBadgesForEvent, forbiddenResponse, requireAuth } from "@/lib/rbac";
 import { recordAudit } from "@/lib/audit";
 
 const scanSchema = z.object({
@@ -17,10 +17,6 @@ function extractVerificationCode(raw: string): string {
 export async function POST(req: NextRequest) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
-
-  if (!canScanBadges(auth.user.globalRole)) {
-    return forbiddenResponse("Seul le personnel ATS (A3) ou l'organisateur peut scanner les badges.");
-  }
 
   const body = await req.json();
   const parsed = scanSchema.safeParse(body);
@@ -39,10 +35,17 @@ export async function POST(req: NextRequest) {
   });
 
   if (!doc || !doc.registration) {
+    if (!(await canScanBadgesForEvent(auth.user))) {
+      return forbiddenResponse("Seul le personnel ATS (A3), l'organisateur ou un bénévole peut scanner les badges.");
+    }
     return NextResponse.json(
       { valid: false, error: `Badge introuvable pour le code "${code}".` },
       { status: 404 }
     );
+  }
+
+  if (!(await canScanBadgesForEvent(auth.user, doc.eventId))) {
+    return forbiddenResponse("Seul le personnel ATS (A3), l'organisateur ou un bénévole de cette manifestation peut scanner les badges.");
   }
 
   const reg = doc.registration;

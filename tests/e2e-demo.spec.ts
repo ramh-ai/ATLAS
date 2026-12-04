@@ -20,7 +20,7 @@ test("Mandatory Demo Scenario end-to-end: Study Day N4 -> N2 -> N3 -> Public -> 
     "Journée d'étude dédiée à la sécurité des systèmes distribués universitaires."
   );
   await page.fill('input[placeholder*="Thème 1"]', "Sécurité des systèmes");
-  await page.click('button:has-text("Soumettre pour validation N2")');
+  await page.click('button:has-text("Soumettre pour validation")');
   await page.waitForURL((u) => u.pathname.startsWith("/admin/events/") && !u.pathname.endsWith("/new"));
   const eventUrl = page.url();
 
@@ -29,11 +29,11 @@ test("Mandatory Demo Scenario end-to-end: Study Day N4 -> N2 -> N3 -> Public -> 
     await page.fill('input[placeholder="Pr. Karim Zidoune"]', name);
     await page.fill('input[placeholder="k.zidoune@cnrs.fr"]', email);
     await page.fill('input[placeholder="CNRS Paris"]', affiliation);
-    await page.selectOption('select', role);
+    await page.selectOption('select >> nth=0', role);
     const cb = page.locator('input[type="checkbox"]');
     if (isExt) await cb.check();
     else await cb.uncheck();
-    await page.click('button:has-text("Inviter au comité")');
+    await page.click('button:has-text("Inviter au comité scientifique")');
     await page.locator(`td:has-text("${email}")`).waitFor();
   };
 
@@ -43,28 +43,28 @@ test("Mandatory Demo Scenario end-to-end: Study Day N4 -> N2 -> N3 -> Public -> 
   // Also add an evaluator from ESI Alger to verify COI exclusion skips them!
   await addMember("Pr. Djamel Belkacem", "eval.esi@esi.dz", "ESI Alger", "EVALUATOR", false);
 
-  // 2. Validated by N2 (Dean)
+  // 2. Validated by N1/N4 (Department Head) -> then N2 (Dean, final for STUDY_DAY) -> Published
+  await page.click('button:has-text("Déconnexion")');
+  await page.waitForURL("**/login");
+  await page.click('button:has-text("Chef de département (N1)")');
+  await page.waitForURL("**/dashboard");
+  await page.goto(eventUrl);
+  await page.fill('textarea[placeholder*="avis motivé"]', "Avis favorable N1/N4 pour cette journée d'étude.");
+  await page.click('button:has-text("Valider (N1_N4)")');
+  await page.waitForSelector("text=Validation N1_N4 enregistrée");
+
+  // 3. Validated by N2 (Dean - final for local STUDY_DAY with budget code) -> Public page appears
   await page.click('button:has-text("Déconnexion")');
   await page.waitForURL("**/login");
   await page.click('button:has-text("Doyen de faculté (N2)")');
   await page.waitForURL("**/dashboard");
   await page.goto(eventUrl);
-  await page.fill('textarea[placeholder*="avis motivé"]', "Avis favorable N2 pour cette journée d'étude.");
-  await page.click('button:has-text("Valider (N2 → N3)")');
+  await page.fill('textarea[placeholder*="avis motivé"]', "Validation finale N2 avec budget alloué.");
+  await page.click('button:has-text("Valider (N2) & Publier")');
   await page.waitForSelector("text=Validation N2 enregistrée");
-
-  // 3. Validated by N3 (Rectorat) -> Public page appears
-  await page.click('button:has-text("Déconnexion")');
-  await page.waitForURL("**/login");
-  await page.click('button:has-text("Rectorat (N3)")');
-  await page.waitForURL("**/dashboard");
-  await page.goto(eventUrl);
-  await page.fill('textarea[placeholder*="avis motivé"]', "Validation N3 avec budget alloué.");
-  await page.click('button:has-text("Valider & Publier la page (N3)")');
-  await page.waitForSelector("text=Validation N3 enregistrée");
   await page.reload();
 
-  const publicHref = await page.locator('a:has-text("Voir page publique")').getAttribute("href");
+  const publicHref = await page.getByRole("link", { name: "Page publique", exact: true }).getAttribute("href");
   expect(publicHref).toBeTruthy();
 
   // Verify public page appears without login
@@ -124,7 +124,7 @@ test("Mandatory Demo Scenario end-to-end: Study Day N4 -> N2 -> N3 -> Public -> 
   await page.click('button:has-text("Président du comité")');
   await page.waitForURL("**/dashboard");
   await page.goto(`/admin/events/${eventId}/submissions`);
-  await page.locator(`[data-submission-number="${subNumber}"] button:has-text("Accepter")`).click();
+  await page.locator(`[data-submission-number="${subNumber}"] button:has-text("Accepter (Oral)")`).click();
   await page.waitForSelector("text=rapport anonymisé envoyé");
 
   // 7. Participant registers -> first payment fails -> second succeeds with no duplicate
@@ -143,6 +143,7 @@ test("Mandatory Demo Scenario end-to-end: Study Day N4 -> N2 -> N3 -> Public -> 
   await page.goto(`/register/${slug}`);
   await page.click('button:has-text("Étudiant")');
   await page.click('button:has-text("SATIM")');
+  await page.locator('input[type="checkbox"]').last().check();
   await page.click('button:has-text("Continuer vers SATIM")');
   await page.waitForURL("**/payment/*");
 
@@ -168,19 +169,24 @@ test("Mandatory Demo Scenario end-to-end: Study Day N4 -> N2 -> N3 -> Public -> 
   await page.click('button:has-text("Valider")');
   await page.waitForSelector("text=Badge valide & Payé");
 
-  // 9. Certificate issued & verified by QR on public page
+  // 9. Early certificate before event ends is refused; finished event (jsia-2026) certificate is issued & verified publicly
   const row = page.locator(`[data-reg-email="${partEmail}"]`);
   await row.locator('button:has-text("Délivrer attestation")').click();
+  await page.waitForSelector("text=avant la fin de la manifestation");
+
+  // Issue certificate for checked-in participant of completed event jsia-2026
+  const jsiaRow = page.locator('[data-reg-email="participant@univ.dz"]', { hasText: "BDG-JSIA26-001" }).first();
+  await jsiaRow.locator('button:has-text("Délivrer attestation")').click();
   await page.waitForSelector("text=Attestation de présence émise");
   await page.reload();
 
-  const certVerifyHref = await row.locator('a[href^="/verify/"]').getAttribute("href");
+  const certVerifyHref = await jsiaRow.locator('a[href^="/verify/"]').getAttribute("href");
   expect(certVerifyHref).toBeTruthy();
 
   const pubVerifyCtx = await browser.newContext();
   const pubVerifyPage = await pubVerifyCtx.newPage();
   await pubVerifyPage.goto(certVerifyHref!);
   await expect(pubVerifyPage.locator("body")).toContainText("Authenticité confirmée");
-  await expect(pubVerifyPage.locator("body")).toContainText("Amel Bouzid");
+  await expect(pubVerifyPage.locator("body")).toContainText("Yasmine Brahimi");
   await pubVerifyCtx.close();
 });

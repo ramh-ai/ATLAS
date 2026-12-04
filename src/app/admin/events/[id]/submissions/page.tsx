@@ -37,10 +37,17 @@ export default async function EventSubmissionsAdminPage({
         include: {
           theme: { select: { title: true } },
           assignments: {
+            where: { isActive: true },
             include: {
               reviewerMember: { select: { id: true, name: true, affiliation: true } },
               review: {
-                select: { overallScore: true, authorComment: true, confidentialComment: true, submittedAt: true },
+                select: {
+                  overallScore: true,
+                  recommendation: true,
+                  authorComment: true,
+                  confidentialComment: true,
+                  submittedAt: true,
+                },
               },
             },
           },

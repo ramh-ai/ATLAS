@@ -6,6 +6,9 @@ export async function recordAudit(params: {
   action: string;
   entityType: string;
   entityId: string;
+  before?: Prisma.InputJsonValue | null;
+  after?: Prisma.InputJsonValue | null;
+  reason?: string | null;
   metadata?: Prisma.InputJsonValue;
 }) {
   return prisma.auditLog.create({
@@ -14,6 +17,9 @@ export async function recordAudit(params: {
       action: params.action,
       entityType: params.entityType,
       entityId: params.entityId,
+      beforeJson: params.before ?? undefined,
+      afterJson: params.after ?? undefined,
+      reason: params.reason ?? null,
       metadataJson: params.metadata,
     },
   });

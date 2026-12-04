@@ -2,17 +2,22 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/rbac";
 import { toBlindSubmissionForReviewer } from "@/lib/double-blind";
+import { getSignedDownloadUrl } from "@/lib/storage";
 
 /**
- * CO04: Returns strictly anonymized assignments for the logged-in reviewer.
+ * RG-06: Returns strictly anonymized active assignments for the logged-in reviewer.
  * Zero author names, zero affiliations, zero original filenames.
+ * PDFs are served via temporary signed URLs.
  */
 export async function GET() {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
 
   const assignments = await prisma.reviewAssignment.findMany({
-    where: { reviewerMember: { userId: auth.user.id } },
+    where: {
+      isActive: true,
+      reviewerMember: { userId: auth.user.id },
+    },
     orderBy: { assignedAt: "desc" },
     include: {
       submission: {
@@ -23,6 +28,9 @@ export async function GET() {
           title: true,
           abstract: true,
           keywords: true,
+          presentationType: true,
+          language: true,
+          fileKey: true,
           version: true,
           status: true,
           createdAt: true,
@@ -35,6 +43,7 @@ export async function GET() {
           id: true,
           criteriaScoresJson: true,
           overallScore: true,
+          recommendation: true,
           authorComment: true,
           confidentialComment: true,
           submittedAt: true,
@@ -43,15 +52,25 @@ export async function GET() {
     },
   });
 
-  const blindAssignments = assignments.map((a) => ({
-    id: a.id,
-    assignedAt: a.assignedAt,
-    remindedAt: a.remindedAt,
-    completedAt: a.completedAt,
-    event: a.submission.event,
-    submission: toBlindSubmissionForReviewer(a.submission),
-    review: a.review,
-  }));
+  const blindAssignments = await Promise.all(
+    assignments.map(async (a) => {
+      const signedPdfUrl = await getSignedDownloadUrl(
+        a.submission.fileKey,
+        `manuscrit-${a.submission.number}.pdf`,
+        600
+      );
+      return {
+        id: a.id,
+        assignedAt: a.assignedAt,
+        dueDate: a.dueDate,
+        remindedAt: a.remindedAt,
+        completedAt: a.completedAt,
+        event: a.submission.event,
+        submission: toBlindSubmissionForReviewer(a.submission, signedPdfUrl),
+        review: a.review,
+      };
+    })
+  );
 
   return NextResponse.json({ assignments: blindAssignments });
 }

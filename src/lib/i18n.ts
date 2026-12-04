@@ -17,6 +17,7 @@ export const TRANSLATIONS = {
     noNotifications: "Aucune notification.",
     nav: {
       dashboard: "Tableau de bord",
+      agenda: "Agenda consolidé",
       events: "Manifestations",
       newEvent: "Nouvelle proposition",
       submissions: "Mes soumissions",
@@ -125,6 +126,7 @@ export const TRANSLATIONS = {
     noNotifications: "No notifications.",
     nav: {
       dashboard: "Dashboard",
+      agenda: "Consolidated Agenda",
       events: "Scientific Events",
       newEvent: "New Proposal",
       submissions: "My Submissions",
@@ -233,6 +235,7 @@ export const TRANSLATIONS = {
     noNotifications: "لا توجد إشعارات.",
     nav: {
       dashboard: "لوحة القيادة",
+      agenda: "الأجندة الموحدة",
       events: "التظاهرات العلمية",
       newEvent: "مقترح تظاهرة جديدة",
       submissions: "مشاركاتي البحثية",

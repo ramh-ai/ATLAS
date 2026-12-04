@@ -19,13 +19,18 @@ export default async function RegisterForEventPage({
       id: true,
       slug: true,
       title: true,
+      format: true,
       status: true,
       startDate: true,
       endDate: true,
       venue: true,
+      capacityInPerson: true,
       feePresenter: true,
       feeListener: true,
       feeStudent: true,
+      feePresenterOnline: true,
+      feeListenerOnline: true,
+      feeStudentOnline: true,
       accommodationQuota: true,
     },
   });
@@ -34,14 +39,20 @@ export default async function RegisterForEventPage({
     notFound();
   }
 
-  const usedAccommodation = await prisma.registration.count({
-    where: { eventId: event.id, accommodationRequested: true },
-  });
+  const [usedAccommodation, usedInPerson] = await Promise.all([
+    prisma.registration.count({
+      where: { eventId: event.id, accommodationRequested: true },
+    }),
+    prisma.registration.count({
+      where: { eventId: event.id, attendanceMode: "IN_PERSON" },
+    }),
+  ]);
 
   return (
     <RegisterEventClient
       event={JSON.parse(JSON.stringify(event))}
       remainingAccommodation={Math.max(0, event.accommodationQuota - usedAccommodation)}
+      remainingInPerson={Math.max(0, event.capacityInPerson - usedInPerson)}
       defaultUser={
         user
           ? {

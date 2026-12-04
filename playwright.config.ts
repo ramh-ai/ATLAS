@@ -5,8 +5,11 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   timeout: 120_000,
   use: {
-    baseURL: process.env.TEST_BASE_URL || "http://localhost:3001",
+    baseURL: process.env.TEST_BASE_URL || "http://localhost:3000",
     channel: "chrome",
     headless: true,
+    launchOptions: {
+      args: ["--headless=new"],
+    },
   },
 });

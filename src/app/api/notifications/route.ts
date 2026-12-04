@@ -6,21 +6,31 @@ export async function GET() {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
 
-  const notifications = await prisma.notification.findMany({
-    where: {
-      OR: [{ userId: auth.user.id }, { email: auth.user.email }],
-    },
-    orderBy: { createdAt: "desc" },
-    take: 30,
-  });
+  const userEmail = auth.user.email.toLowerCase();
+  const [notifications, unreadCount] = await Promise.all([
+    prisma.notification.findMany({
+      where: {
+        OR: [{ userId: auth.user.id }, { email: userEmail }],
+      },
+      orderBy: { createdAt: "desc" },
+      take: 40,
+    }),
+    prisma.notification.count({
+      where: {
+        readAt: null,
+        OR: [{ userId: auth.user.id }, { email: userEmail }],
+      },
+    }),
+  ]);
 
-  return NextResponse.json({ notifications });
+  return NextResponse.json({ notifications, unreadCount });
 }
 
 export async function PATCH(req: NextRequest) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
 
+  const userEmail = auth.user.email.toLowerCase();
   const body = await req.json().catch(() => ({}));
   const id = typeof body.id === "string" ? body.id : null;
 
@@ -28,7 +38,7 @@ export async function PATCH(req: NextRequest) {
     await prisma.notification.updateMany({
       where: {
         id,
-        OR: [{ userId: auth.user.id }, { email: auth.user.email }],
+        OR: [{ userId: auth.user.id }, { email: userEmail }],
       },
       data: { readAt: new Date() },
     });
@@ -36,7 +46,7 @@ export async function PATCH(req: NextRequest) {
     await prisma.notification.updateMany({
       where: {
         readAt: null,
-        OR: [{ userId: auth.user.id }, { email: auth.user.email }],
+        OR: [{ userId: auth.user.id }, { email: userEmail }],
       },
       data: { readAt: new Date() },
     });

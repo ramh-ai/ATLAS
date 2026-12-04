@@ -24,6 +24,7 @@ interface PublicEventProps {
     titleEn: string | null;
     titleAr: string | null;
     type: string;
+    format?: string;
     startDate: string;
     endDate: string;
     submissionDeadline: string | null;
@@ -36,14 +37,42 @@ interface PublicEventProps {
     feePresenter: number;
     feeListener: number;
     feeStudent: number;
+    feePresenterOnline?: number;
+    feeListenerOnline?: number;
+    feeStudentOnline?: number;
     programmeJson: Array<{ time: string; title: string; speaker?: string }> | null;
+    faculty?: { code: string; name: string } | null;
     organizer: { name: string; affiliation: string };
     themes: Array<{ id: string; title: string; titleEn: string | null; titleAr: string | null; description: string | null }>;
     committee: Array<{ id: string; name: string; affiliation: string; isExternal: boolean; role: string }>;
+    organizingCommittee?: Array<{ id: string; name: string; affiliation: string; role: string }>;
+    invitedSpeakers?: Array<{ id: string; name: string; affiliation: string; topic: string | null; mode: string }>;
+    sessions?: Array<{
+      id: string;
+      title: string;
+      type: string;
+      startTime: string;
+      endTime: string;
+      roomCode: string | null;
+      visioUrl: string | null;
+      chairName: string | null;
+      presentations: Array<{
+        id: string;
+        speakerMode: string;
+        invitedSpeaker: { name: string; affiliation: string; topic: string | null } | null;
+        submission: {
+          id: string;
+          number: string;
+          title: string;
+          authors: Array<{ name: string; affiliation: string }>;
+        } | null;
+      }>;
+    }>;
     submissions: Array<{
       id: string;
       number: string;
       title: string;
+      authors?: Array<{ name: string; affiliation: string }>;
       theme: { title: string; titleEn: string | null };
     }>;
   };
@@ -212,8 +241,18 @@ export function PublicEventView({ event }: PublicEventProps) {
           />
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white text-[#C8252C]">
-              PUI – R6 • {event.type.replace("_", " ")}
+              PUI – R6 • {event.type.replace(/_/g, " ")}
             </span>
+            {event.format && (
+              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/40">
+                {event.format === "HYBRID" ? "Hybride" : event.format === "ONLINE" ? "En ligne" : "Présentiel"}
+              </span>
+            )}
+            {event.faculty && (
+              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white border border-white/30">
+                {event.faculty.code}
+              </span>
+            )}
             <span
               className={`px-3 py-1 rounded-full text-xs font-semibold border ${
                 event.callOpen
@@ -334,15 +373,62 @@ export function PublicEventView({ event }: PublicEventProps) {
               {t.programme}
             </h2>
             <div className="space-y-3">
-              {programmeItems.map((slot, idx) => (
-                <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="font-mono text-xs font-bold text-[#00662F] shrink-0">{slot.time}</span>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{slot.title}</p>
-                    {slot.speaker && <p className="text-xs text-slate-600">{slot.speaker}</p>}
+              {event.sessions && event.sessions.length > 0 ? (
+                event.sessions.map((sess) => (
+                  <div key={sess.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[11px] font-bold uppercase text-[#00662F]">
+                          {sess.type} • {new Date(sess.startTime).toLocaleDateString("fr-FR")}{" "}
+                          {new Date(sess.startTime).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                          {" – "}
+                          {new Date(sess.endTime).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                        <h3 className="text-sm font-bold text-slate-900">{sess.title}</h3>
+                      </div>
+                      <div className="text-xs text-slate-600 text-right">
+                        {sess.roomCode && <span className="font-mono">Salle : {sess.roomCode}</span>}
+                        {sess.chairName && <p>Présidence : {sess.chairName}</p>}
+                      </div>
+                    </div>
+                    {sess.presentations.length > 0 && (
+                      <ul className="space-y-1.5 pt-2 border-t border-slate-200 text-xs">
+                        {sess.presentations.map((p) => (
+                          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                            {p.invitedSpeaker ? (
+                              <span>
+                                <strong className="text-[#00662F]">[Invité] {p.invitedSpeaker.name}</strong> ({p.invitedSpeaker.affiliation})
+                                {p.invitedSpeaker.topic ? ` — ${p.invitedSpeaker.topic}` : ""}
+                              </span>
+                            ) : p.submission ? (
+                              <span>
+                                <strong className="font-mono text-slate-800">[{p.submission.number}]</strong>{" "}
+                                {p.submission.title} —{" "}
+                                <span className="text-slate-600">
+                                  {p.submission.authors.map((a) => `${a.name} (${a.affiliation})`).join(", ")}
+                                </span>
+                              </span>
+                            ) : null}
+                            <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-semibold">
+                              {p.speakerMode === "REMOTE" ? "À distance" : "Sur place"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                programmeItems.map((slot, idx) => (
+                  <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <span className="font-mono text-xs font-bold text-[#00662F] shrink-0">{slot.time}</span>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">{slot.title}</p>
+                      {slot.speaker && <p className="text-xs text-slate-600">{slot.speaker}</p>}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
 
             {event.submissions.length > 0 && (
@@ -355,6 +441,11 @@ export function PublicEventView({ event }: PublicEventProps) {
                     <li key={s.id} className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200">
                       <span className="font-mono font-bold text-emerald-900 mr-2">{s.number}</span>
                       <span className="font-semibold text-slate-900">{s.title}</span>
+                      {s.authors && s.authors.length > 0 && (
+                        <span className="block text-slate-700 mt-0.5">
+                          {s.authors.map((a) => `${a.name} (${a.affiliation})`).join(", ")}
+                        </span>
+                      )}
                       <span className="block text-slate-600 mt-0.5">
                         {lang === "en" && s.theme.titleEn ? s.theme.titleEn : s.theme.title}
                       </span>

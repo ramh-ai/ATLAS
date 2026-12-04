@@ -30,6 +30,7 @@ export async function POST(
 
   const pendingAssignments = await prisma.reviewAssignment.findMany({
     where: {
+      isActive: true,
       completedAt: null,
       submission: { eventId: event.id },
     },

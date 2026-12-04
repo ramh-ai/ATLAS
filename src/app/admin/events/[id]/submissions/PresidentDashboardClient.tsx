@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Shuffle, BellRing, Check, X, RotateCcw } from "lucide-react";
+import { Shuffle, BellRing, Check, X, RotateCcw, AlertTriangle } from "lucide-react";
+import { detectReviewDivergence } from "@/lib/double-blind";
 
 interface SubmissionAdminItem {
   id: string;
@@ -20,6 +21,7 @@ interface SubmissionAdminItem {
     reviewerMember: { id: string; name: string; affiliation: string };
     review: {
       overallScore: number;
+      recommendation?: string;
       authorComment: string;
       confidentialComment: string | null;
     } | null;
@@ -83,7 +85,7 @@ export function PresidentDashboardClient({
 
   async function makeDecision(
     subId: string,
-    decision: "ACCEPTED" | "REJECTED" | "MINOR_REVISION"
+    decision: "ACCEPTED" | "ACCEPTED_ORAL" | "ACCEPTED_POSTER" | "REJECTED" | "MINOR_REVISION"
   ) {
     setLoading(true);
     setBanner(null);
@@ -91,7 +93,7 @@ export function PresidentDashboardClient({
     try {
       const decisionComment =
         comments[subId]?.trim() ||
-        (decision === "ACCEPTED"
+        (decision.startsWith("ACCEPTED")
           ? "Communication acceptée par le comité scientifique."
           : decision === "MINOR_REVISION"
             ? "Révision mineure demandée suite aux évaluations."
@@ -108,6 +110,24 @@ export function PresidentDashboardClient({
         setBanner("Décision enregistrée et rapport anonymisé envoyé à l'auteur (CO07).");
         router.refresh();
       }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function issueCommCert(subId: string) {
+    setLoading(true);
+    setBanner(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/certificates/issue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ certificateType: "CERT_COMMUNICATION", submissionId: subId }),
+      });
+      const data = await res.json();
+      if (!res.ok) setError(data.error);
+      else setBanner(`Attestation de communication délivrée : ${data.document.verificationCode}`);
     } finally {
       setLoading(false);
     }
@@ -162,9 +182,11 @@ export function PresidentDashboardClient({
       ) : (
         <div className="space-y-4">
           {submissions.map((sub) => {
-            const scores = sub.assignments
-              .map((a) => a.review?.overallScore)
-              .filter((x): x is number => typeof x === "number");
+            const reviews = sub.assignments
+              .map((a) => a.review)
+              .filter((r): r is NonNullable<typeof r> => Boolean(r));
+            const scores = reviews.map((r) => r.overallScore);
+            const divergence = detectReviewDivergence(reviews);
             const avg =
               scores.length > 0
                 ? (scores.reduce((acc, v) => acc + v, 0) / scores.length).toFixed(2)
@@ -184,8 +206,17 @@ export function PresidentDashboardClient({
                       </span>
                       <StatusBadge status={sub.status} />
                       <span className="text-xs text-slate-600">{sub.theme.title}</span>
+                      {divergence.hasDivergence && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold">
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          Divergence ({divergence.scoreSpread} pts)
+                        </span>
+                      )}
                     </div>
                     <h2 className="text-base font-bold text-slate-900 mt-1.5">{sub.title}</h2>
+                    {divergence.hasDivergence && divergence.reason && (
+                      <p className="text-xs text-amber-900 mt-1">{divergence.reason}</p>
+                    )}
                   </div>
 
                   <div className="text-right">
@@ -237,11 +268,20 @@ export function PresidentDashboardClient({
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => makeDecision(sub.id, "ACCEPTED")}
+                      onClick={() => makeDecision(sub.id, "ACCEPTED_ORAL")}
                       className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5" />
-                      Accepter
+                      Accepter (Oral)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => makeDecision(sub.id, "ACCEPTED_POSTER")}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#00662F] hover:bg-[#005025] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Accepter (Poster)
                     </button>
                     <button
                       type="button"
@@ -261,6 +301,16 @@ export function PresidentDashboardClient({
                       <X className="w-3.5 h-3.5" />
                       Rejeter
                     </button>
+                    {["ACCEPTED", "ACCEPTED_ORAL", "ACCEPTED_POSTER"].includes(sub.status) && (
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => issueCommCert(sub.id)}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#00843D] text-[#00662F] text-xs font-semibold hover:bg-[#EBF7F0] cursor-pointer"
+                      >
+                        Attestation com.
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

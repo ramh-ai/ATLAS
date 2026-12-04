@@ -30,6 +30,7 @@ export interface ShellUser {
   name: string;
   affiliation: string;
   globalRole: string;
+  isVolunteer?: boolean;
   committeeMemberships?: Array<{
     id: string;
     eventId: string;
@@ -51,8 +52,8 @@ const ROLE_BADGE_LABELS: Record<string, string> = {
   A1: "Participant / Étudiant (A1)",
   A2: "Organisateur / Enseignant (A2)",
   A3: "Personnel ATS (A3)",
-  N1: "Département (N1 - Lecture)",
-  N2: "Doyen (N2 - 1ère validation)",
+  N1: "Chef de département (N1)",
+  N2: "Doyen (N2 - Validation)",
   N3: "Rectorat (N3 - Validation finale)",
   N4: "Directeur de labo (N4)",
   EXTERNAL: "Externe",
@@ -98,12 +99,13 @@ export function AppShell({
   }
 
   const canManageEvents = ["A2", "N4", "N2", "N3", "A3", "N1"].includes(user.globalRole);
-  const canCreate = ["A2", "N4", "N2", "N3"].includes(user.globalRole);
-  const canScan = ["A3", "A2", "N4"].includes(user.globalRole);
+  const canCreate = ["A2", "N1", "N4", "N2", "N3"].includes(user.globalRole);
+  const canScan = ["A3", "A2", "N4"].includes(user.globalRole) || Boolean(user.isVolunteer);
   const isCommitteeMember = (user.committeeMemberships?.length ?? 0) > 0;
 
   const navItems = [
     { href: "/dashboard", label: t.nav.dashboard, icon: LayoutDashboard, show: true },
+    { href: "/agenda", label: t.nav.agenda, icon: CalendarDays, show: true },
     { href: "/admin/events", label: t.nav.events, icon: CalendarDays, show: canManageEvents },
     { href: "/admin/events/new", label: t.nav.newEvent, icon: CalendarPlus, show: canCreate },
     { href: "/submissions", label: t.nav.submissions, icon: FileText, show: true },

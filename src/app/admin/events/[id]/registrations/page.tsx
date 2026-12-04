@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
-import { canReadRegistrations } from "@/lib/rbac";
+import { canReadRegistrations, canViewEventPayments } from "@/lib/rbac";
 import { Download, QrCode } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +24,7 @@ export default async function AdminEventRegistrationsPage({
   const event = await prisma.event.findUnique({
     where: { id },
     include: {
+      organizingCommittee: { select: { userId: true, role: true } },
       registrations: {
         orderBy: { createdAt: "desc" },
         include: { documents: true },
@@ -33,6 +34,7 @@ export default async function AdminEventRegistrationsPage({
 
   if (!event) notFound();
 
+  const canSeePayments = canViewEventPayments(user, event, event.organizingCommittee);
   const paidCount = event.registrations.filter((r) => r.paymentStatus === "PAID").length;
   const checkedInCount = event.registrations.filter((r) => r.checkedInAt !== null).length;
   const totalRevenue = event.registrations
@@ -57,19 +59,23 @@ export default async function AdminEventRegistrationsPage({
             <p className="text-xs font-semibold text-slate-500 uppercase">Total inscrits</p>
             <p className="text-2xl font-extrabold text-slate-900 mt-1">{event.registrations.length}</p>
           </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200">
-            <p className="text-xs font-semibold text-slate-500 uppercase">Paiements validés</p>
-            <p className="text-2xl font-extrabold text-[#00843D] mt-1">{paidCount}</p>
-          </div>
+          {canSeePayments && (
+            <>
+              <div className="bg-white p-4 rounded-xl border border-slate-200">
+                <p className="text-xs font-semibold text-slate-500 uppercase">Paiements validés</p>
+                <p className="text-2xl font-extrabold text-[#00843D] mt-1">{paidCount}</p>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200">
+                <p className="text-xs font-semibold text-slate-500 uppercase">Recettes encaissées</p>
+                <p className="text-2xl font-extrabold text-slate-900 mt-1">
+                  {totalRevenue.toLocaleString("fr-FR")} DZD
+                </p>
+              </div>
+            </>
+          )}
           <div className="bg-white p-4 rounded-xl border border-slate-200">
             <p className="text-xs font-semibold text-slate-500 uppercase">Présents (scan ATS)</p>
             <p className="text-2xl font-extrabold text-[#00843D] mt-1">{checkedInCount}</p>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200">
-            <p className="text-xs font-semibold text-slate-500 uppercase">Recettes encaissées</p>
-            <p className="text-2xl font-extrabold text-slate-900 mt-1">
-              {totalRevenue.toLocaleString("fr-FR")} DZD
-            </p>
           </div>
         </div>
 
@@ -86,7 +92,25 @@ export default async function AdminEventRegistrationsPage({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50"
             >
               <Download className="w-3.5 h-3.5" />
-              Export CSV (IN06)
+              Export CSV
+            </a>
+            <a
+              href={`/api/events/${event.id}/editions?type=participants_pdf`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Liste Participants PDF
+            </a>
+            <a
+              href={`/api/events/${event.id}/editions?type=attendance_sheet`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Feuille d&apos;émargement PDF
             </a>
             {["A3", "A2", "N4"].includes(user.globalRole) && (
               <Link
@@ -107,8 +131,8 @@ export default async function AdminEventRegistrationsPage({
                 <th className="py-3 px-4">Participant</th>
                 <th className="py-3 px-4">Affiliation</th>
                 <th className="py-3 px-4">Catégorie</th>
-                <th className="py-3 px-4">Montant</th>
-                <th className="py-3 px-4">Paiement</th>
+                {canSeePayments && <th className="py-3 px-4">Montant</th>}
+                {canSeePayments && <th className="py-3 px-4">Paiement</th>}
                 <th className="py-3 px-4">Présence</th>
                 <th className="py-3 px-4">Code Badge</th>
               </tr>
@@ -126,10 +150,12 @@ export default async function AdminEventRegistrationsPage({
                     <td className="py-3 px-4">
                       <StatusBadge status={reg.category} />
                     </td>
-                    <td className="py-3 px-4 font-semibold">{reg.feeAmount} DZD</td>
-                    <td className="py-3 px-4">
-                      <StatusBadge status={reg.paymentStatus} />
-                    </td>
+                    {canSeePayments && <td className="py-3 px-4 font-semibold">{reg.feeAmount} DZD</td>}
+                    {canSeePayments && (
+                      <td className="py-3 px-4">
+                        <StatusBadge status={reg.paymentStatus} />
+                      </td>
+                    )}
                     <td className="py-3 px-4">
                       {reg.checkedInAt ? (
                         <span className="text-[#00843D] font-semibold">

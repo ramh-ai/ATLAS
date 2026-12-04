@@ -8,7 +8,7 @@ import { notifyUserAndEmail } from "@/lib/email";
 import { recordAudit } from "@/lib/audit";
 
 const decisionSchema = z.object({
-  decision: z.enum(["ACCEPTED", "REJECTED", "MINOR_REVISION"]),
+  decision: z.enum(["ACCEPTED", "ACCEPTED_ORAL", "ACCEPTED_POSTER", "REJECTED", "MINOR_REVISION"]),
   decisionComment: z.string().min(3, "Commentaire de décision requis"),
 });
 
@@ -31,6 +31,7 @@ export async function POST(
           id: true,
           criteriaScoresJson: true,
           overallScore: true,
+          recommendation: true,
           authorComment: true,
           submittedAt: true,
         },
@@ -74,24 +75,31 @@ export async function POST(
     action: `SUBMISSION_DECISION_${parsed.data.decision}`,
     entityType: "Submission",
     entityId: submission.id,
+    before: { status: submission.status },
+    after: { status: parsed.data.decision },
+    reason: parsed.data.decisionComment.trim(),
     metadata: { number: submission.number, comment: parsed.data.decisionComment },
   });
 
-  // CO07: Anonymized review report (NO reviewer names, NO confidential comments)
+  // RG-07: Anonymized review report (NO reviewer names, NO confidential comments)
   const anonymized = toAnonymizedReviewsForAuthor(submission.reviews);
   const reportText = anonymized
     .map(
       (r) =>
-        `• ${r.evaluatorLabel} — Note : ${r.overallScore}/20\n  Commentaire : ${r.authorComment}`
+        `• ${r.evaluatorLabel} — Note : ${r.overallScore}/20 (${r.recommendation || "Avis"})\n  Commentaire : ${r.authorComment}`
     )
     .join("\n");
 
   const statusFr =
-    parsed.data.decision === "ACCEPTED"
-      ? "ACCEPTÉE"
-      : parsed.data.decision === "MINOR_REVISION"
-        ? "RÉVISION MINEURE REQUISE"
-        : "REJETÉE";
+    parsed.data.decision === "ACCEPTED_ORAL"
+      ? "ACCEPTÉE (ORAL)"
+      : parsed.data.decision === "ACCEPTED_POSTER"
+        ? "ACCEPTÉE (POSTER)"
+        : parsed.data.decision === "ACCEPTED"
+          ? "ACCEPTÉE"
+          : parsed.data.decision === "MINOR_REVISION"
+            ? "RÉVISION MINEURE REQUISE"
+            : "REJETÉE";
 
   await notifyUserAndEmail({
     userId: submission.submittingUserId,

@@ -20,10 +20,14 @@ export default async function NewEventPage() {
         affiliation: user.affiliation,
         globalRole: user.globalRole,
       }}
-      title="Nouvelle proposition (EV01)"
-      subtitle="Renseignez la manifestation scientifique, enregistrez en brouillon ou soumettez à la validation N2"
+      title="Nouvelle proposition (M1)"
+      subtitle="Renseignez la manifestation scientifique, enregistrez en brouillon ou soumettez au circuit RG-02"
     >
-      <NewEventForm />
+      <NewEventForm
+        defaultFacultyId={user.facultyId}
+        defaultDepartmentId={user.departmentId}
+        defaultLaboratoryId={user.laboratoryId}
+      />
     </AppShell>
   );
 }

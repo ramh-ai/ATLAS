@@ -42,6 +42,8 @@ export function NewSubmissionForm({
   const [title, setTitle] = useState(parentSubmission?.title || "");
   const [abstract, setAbstract] = useState(parentSubmission?.abstract || "");
   const [keywords, setKeywords] = useState(parentSubmission?.keywords || "");
+  const [presentationType, setPresentationType] = useState<"ORAL" | "POSTER">("ORAL");
+  const [language, setLanguage] = useState<"FR" | "EN" | "AR">("FR");
   const [authors, setAuthors] = useState([
     { name: defaultName, email: defaultEmail, affiliation: defaultAffiliation, isCorresponding: true },
   ]);
@@ -69,6 +71,8 @@ export function NewSubmissionForm({
       formData.append("title", title);
       formData.append("abstract", abstract);
       formData.append("keywords", keywords);
+      formData.append("presentationType", presentationType);
+      formData.append("language", language);
       formData.append("authorsJson", JSON.stringify(authors));
       if (parentSubmission) {
         formData.append("parentSubmissionId", parentSubmission.id);
@@ -182,14 +186,44 @@ export function NewSubmissionForm({
           />
         </div>
 
+        <div>
+          <label className="block text-sm font-semibold text-slate-800 mb-1">Type de présentation (RG-05) *</label>
+          <select
+            value={presentationType}
+            onChange={(e) => setPresentationType(e.target.value as "ORAL" | "POSTER")}
+            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white"
+          >
+            <option value="ORAL">Communication orale</option>
+            <option value="POSTER">Poster</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-slate-800 mb-1">Langue *</label>
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as "FR" | "EN" | "AR")}
+            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white"
+          >
+            <option value="FR">Français (FR)</option>
+            <option value="EN">Anglais (EN)</option>
+            <option value="AR">Arabe (AR)</option>
+          </select>
+        </div>
+
         <div className="md:col-span-2">
-          <label className="block text-sm font-semibold text-slate-800 mb-1">Résumé (Abstract) *</label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="block text-sm font-semibold text-slate-800">Résumé (Abstract) — max 300 mots *</label>
+            <span className={`text-xs font-semibold ${abstract.trim().split(/\s+/).filter(Boolean).length > 300 ? "text-[#C8252C]" : "text-slate-500"}`}>
+              {abstract.trim().split(/\s+/).filter(Boolean).length} / 300 mots
+            </span>
+          </div>
           <textarea
             rows={4}
             required
             value={abstract}
             onChange={(e) => setAbstract(e.target.value)}
-            placeholder="Minimum 20 caractères..."
+            placeholder="Minimum 20 caractères, maximum 300 mots..."
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
           />
         </div>
@@ -284,7 +318,7 @@ export function NewSubmissionForm({
       {/* PDF Upload */}
       <div className="border-t border-slate-200 pt-4">
         <label className="block text-sm font-semibold text-slate-800 mb-1">
-          Article complet (PDF) — optionnel en démo (un PDF anonymisé est généré sinon)
+          Article complet (PDF ≤ 10 Mo) — optionnel en démo (un PDF anonymisé est généré sinon)
         </label>
         <input
           type="file"

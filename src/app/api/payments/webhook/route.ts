@@ -86,6 +86,14 @@ export async function POST(req: NextRequest) {
         metadata: { gateway: tx.gateway, transactionId: tx.id },
       });
 
+      await notifyUserAndEmail({
+        userId: reg.userId,
+        email: reg.email,
+        title: `Paiement non abouti (${d.status}) — ${reg.event.title}`,
+        message: `Votre tentative de paiement via ${tx.gateway} n'a pas abouti (${d.status}). Votre inscription reste enregistrée en attente de paiement : vous pouvez réessayer sans créer de doublon.`,
+        link: `/registrations`,
+      });
+
       return NextResponse.json({
         ok: true,
         paymentResult: d.status,

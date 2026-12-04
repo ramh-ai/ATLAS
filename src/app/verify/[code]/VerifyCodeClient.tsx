@@ -11,21 +11,42 @@ const DOC_LABELS: Record<string, Record<string, string>> = {
   fr: {
     RECEIPT: "Reçu officiel de paiement",
     BADGE: "Badge nominatif de participant",
-    CERTIFICATE: "Attestation officielle de participation",
+    CERTIFICATE: "Attestation de participation",
+    CERT_PARTICIPATION: "Attestation de participation",
+    CERT_COMMUNICATION: "Attestation de communication",
+    CERT_EVALUATOR: "Attestation d'évaluateur scientifique",
+    CERT_ORGANIZING: "Attestation de membre du comité d'organisation",
+    CERT_VOLUNTEER: "Attestation de bénévolat",
+    PROGRAMME: "Programme scientifique",
+    ABSTRACT_BOOK: "Livre des résumés",
     PROCEEDINGS: "Actes scientifiques (Proceedings)",
     FINAL_REPORT: "Rapport final de manifestation",
   },
   en: {
     RECEIPT: "Official Payment Receipt",
     BADGE: "Participant Named Badge",
-    CERTIFICATE: "Official Attendance Certificate",
+    CERTIFICATE: "Participation Certificate",
+    CERT_PARTICIPATION: "Participation Certificate",
+    CERT_COMMUNICATION: "Communication Presentation Certificate",
+    CERT_EVALUATOR: "Scientific Reviewer Certificate",
+    CERT_ORGANIZING: "Organizing Committee Certificate",
+    CERT_VOLUNTEER: "Volunteer Certificate",
+    PROGRAMME: "Scientific Programme",
+    ABSTRACT_BOOK: "Abstract Book",
     PROCEEDINGS: "Scientific Proceedings",
     FINAL_REPORT: "Final Event Report",
   },
   ar: {
     RECEIPT: "وصل دفع رسمي",
     BADGE: "شارة مشارك اسمية",
-    CERTIFICATE: "شهادة مشاركة وحضور رسمية",
+    CERTIFICATE: "شهادة مشاركة",
+    CERT_PARTICIPATION: "شهادة مشاركة",
+    CERT_COMMUNICATION: "شهادة مداخلة علمية",
+    CERT_EVALUATOR: "شهادة تحكيم علمي",
+    CERT_ORGANIZING: "شهادة عضو اللجنة التنظيمية",
+    CERT_VOLUNTEER: "شهادة تطوع",
+    PROGRAMME: "البرنامج العلمي",
+    ABSTRACT_BOOK: "كتاب الملخصات",
     PROCEEDINGS: "وقائع الملتقى العلمي",
     FINAL_REPORT: "التقرير الختامي للتظاهرة",
   },
@@ -41,8 +62,7 @@ export function VerifyCodeClient({
     targetName: string;
     verificationCode: string;
     createdAt: string;
-    event: { title: string; slug: string; startDate: string; endDate: string; venue: string };
-    registration: { checkedInAt: string | null } | null;
+    event: { title: string };
   } | null;
 }) {
   const { lang } = useLanguage();
@@ -106,45 +126,16 @@ export function VerifyCodeClient({
                   <dd className="font-semibold text-slate-900 text-end">{doc.event.title}</dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-slate-500">{v.datesVenue}</dt>
-                  <dd className="text-slate-800 text-end">
-                    {new Date(doc.event.startDate).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")} –{" "}
-                    {new Date(doc.event.endDate).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")} •{" "}
-                    {doc.event.venue}
+                  <dt className="text-slate-500">{v.issuedAt}</dt>
+                  <dd className="font-mono text-slate-700">
+                    {new Date(doc.createdAt).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")}
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
                   <dt className="text-slate-500">{v.code}</dt>
                   <dd className="font-mono font-bold text-[#00662F]">{doc.verificationCode}</dd>
                 </div>
-                <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-slate-500">{v.issuedAt}</dt>
-                  <dd className="font-mono text-slate-700">
-                    {new Date(doc.createdAt).toLocaleString(lang === "en" ? "en-GB" : "fr-FR")}
-                  </dd>
-                </div>
-                {doc.registration && (
-                  <div className="py-2.5 flex justify-between gap-4">
-                    <dt className="text-slate-500">{v.checkedIn}</dt>
-                    <dd className="font-semibold text-[#00662F]">
-                      {doc.registration.checkedInAt
-                        ? `${v.confirmed} (${new Date(doc.registration.checkedInAt).toLocaleString(
-                            lang === "en" ? "en-GB" : "fr-FR"
-                          )})`
-                        : v.notCheckedIn}
-                    </dd>
-                  </div>
-                )}
               </dl>
-
-              <div className="pt-2">
-                <Link
-                  href={`/events/${doc.event.slug}`}
-                  className="block w-full py-2.5 px-4 rounded-xl bg-[#00843D] text-white text-center text-xs font-semibold hover:bg-[#00662F]"
-                >
-                  {v.viewPublic}
-                </Link>
-              </div>
             </div>
           )}
         </div>

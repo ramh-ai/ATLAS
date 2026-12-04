@@ -4,6 +4,7 @@ import { canManageEvent, forbiddenResponse, requireAuth } from "@/lib/rbac";
 import { selectReviewersForSubmission, type AuthorEntry } from "@/lib/review-assignment";
 import { notifyUserAndEmail } from "@/lib/email";
 import { recordAudit } from "@/lib/audit";
+import { getSystemSettings } from "@/lib/settings";
 
 export async function POST(
   _req: NextRequest,
@@ -37,6 +38,7 @@ export async function POST(
     return forbiddenResponse();
   }
 
+  const settings = await getSystemSettings();
   const targetCount = event.reviewersPerSubmission || 2;
   const evaluators = event.committee.filter((m) => m.role === "EVALUATOR");
   if (evaluators.length === 0) {
@@ -46,10 +48,9 @@ export async function POST(
     );
   }
 
-  // Current load per evaluator
   const existingCounts = await prisma.reviewAssignment.groupBy({
     by: ["reviewerMemberId"],
-    where: { submission: { eventId: event.id } },
+    where: { isActive: true, submission: { eventId: event.id } },
     _count: true,
   });
   const loadMap = new Map<string, number>();
@@ -58,9 +59,11 @@ export async function POST(
 
   let createdAssignments = 0;
   const warnings: string[] = [];
+  const dueDate = new Date(Date.now() + settings.reviewDelayDays * 86400000);
 
   for (const sub of event.submissions) {
-    const needed = targetCount - sub.assignments.length;
+    const activeAssignments = sub.assignments.filter((a) => a.isActive);
+    const needed = targetCount - activeAssignments.length;
     if (needed <= 0) continue;
 
     const authors = (Array.isArray(sub.authorsJson) ? sub.authorsJson : []) as unknown as AuthorEntry[];
@@ -93,22 +96,23 @@ export async function POST(
         data: {
           submissionId: sub.id,
           reviewerMemberId: chosen.id,
+          dueDate,
         },
       });
       loadMap.set(chosen.id, (loadMap.get(chosen.id) ?? 0) + 1);
       createdAssignments++;
 
-      // Notify evaluator WITHOUT exposing author identities (CO04)
+      // Notify evaluator WITHOUT exposing author identities
       await notifyUserAndEmail({
         userId: chosen.userId,
         email: chosen.email,
         title: `Nouvelle évaluation assignée [${sub.number}] — ${event.title}`,
-        message: `La communication "${sub.title}" (${sub.number}) vous a été assignée pour évaluation en double-aveugle.`,
+        message: `La communication "${sub.title}" (${sub.number}) vous a été assignée pour évaluation en double-aveugle (délai : ${settings.reviewDelayDays} jours).`,
         link: `/reviews`,
       });
     }
 
-    if (sub.status === "SUBMITTED" && (sub.assignments.length + selected.length) > 0) {
+    if (sub.status === "SUBMITTED" && activeAssignments.length + selected.length > 0) {
       await prisma.submission.update({
         where: { id: sub.id },
         data: { status: "UNDER_REVIEW" },

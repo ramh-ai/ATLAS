@@ -11,11 +11,16 @@ export default async function VerifyCodePage({
   const { code } = await params;
   const decoded = decodeURIComponent(code).trim();
 
+  // Public verification: strictly project ONLY validity, type, recipient name, event title, and issue date.
+  // ZERO other personal data (no email, affiliation, check-in timestamps, or venue).
   const doc = await prisma.generatedDocument.findUnique({
     where: { verificationCode: decoded },
-    include: {
-      event: { select: { title: true, slug: true, startDate: true, endDate: true, venue: true } },
-      registration: { select: { category: true, paymentStatus: true, checkedInAt: true } },
+    select: {
+      type: true,
+      targetName: true,
+      verificationCode: true,
+      createdAt: true,
+      event: { select: { title: true } },
     },
   });
 

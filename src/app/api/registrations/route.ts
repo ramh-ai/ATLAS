@@ -11,6 +11,10 @@ const createRegSchema = z.object({
   email: z.string().email("Adresse e-mail invalide"),
   affiliation: z.string().min(2, "Établissement requis"),
   category: z.enum(["PRESENTER", "LISTENER", "STUDENT"]),
+  attendanceMode: z.enum(["IN_PERSON", "ONLINE"]).default("IN_PERSON"),
+  gdprConsent: z.boolean().refine((v) => v === true, {
+    message: "Le consentement explicite au traitement des données personnelles (Loi 18-07) est obligatoire.",
+  }),
   accommodationRequested: z.boolean().optional().default(false),
 });
 
@@ -69,11 +73,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Manifestation non ouverte aux inscriptions." }, { status: 404 });
     }
 
-    const feeMap = {
-      PRESENTER: event.feePresenter,
-      LISTENER: event.feeListener,
-      STUDENT: event.feeStudent,
-    };
+    const effectiveMode =
+      event.format === "ONLINE"
+        ? "ONLINE"
+        : event.format === "IN_PERSON"
+          ? "IN_PERSON"
+          : d.attendanceMode;
+
+    const feeMap =
+      effectiveMode === "ONLINE"
+        ? {
+            PRESENTER: event.feePresenterOnline,
+            LISTENER: event.feeListenerOnline,
+            STUDENT: event.feeStudentOnline,
+          }
+        : {
+            PRESENTER: event.feePresenter,
+            LISTENER: event.feeListener,
+            STUDENT: event.feeStudent,
+          };
     const feeAmount = feeMap[d.category];
 
     // Check existing registration for (eventId, email) to prevent duplicates
@@ -89,6 +107,25 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      if (effectiveMode === "IN_PERSON" && existing.attendanceMode !== "IN_PERSON" && event.capacityInPerson > 0) {
+        const currentInPerson = await prisma.registration.count({
+          where: { eventId: event.id, attendanceMode: "IN_PERSON" },
+        });
+        if (currentInPerson >= event.capacityInPerson) {
+          return NextResponse.json(
+            {
+              error: `Capacité maximale en présentiel atteinte (${event.capacityInPerson} places). Veuillez choisir le mode En ligne.`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+
+      const onlineCheckinToken =
+        effectiveMode === "ONLINE"
+          ? existing.onlineCheckinToken || `online-${event.id.slice(-5)}-${Math.random().toString(36).slice(2, 10)}`
+          : null;
+
       // Update category/details on existing pending registration (never creates duplicate!)
       const updated = await prisma.registration.update({
         where: { id: existing.id },
@@ -96,13 +133,37 @@ export async function POST(req: NextRequest) {
           fullName: d.fullName.trim(),
           affiliation: d.affiliation.trim(),
           category: d.category,
+          attendanceMode: effectiveMode,
           feeAmount,
+          gdprConsent: true,
+          gdprConsentAt: existing.gdprConsentAt ?? new Date(),
+          onlineCheckinToken,
           userId: existing.userId ?? user?.id ?? null,
           accommodationRequested: d.accommodationRequested,
         },
       });
       return NextResponse.json({ registration: updated, reusedExisting: true }, { status: 200 });
     }
+
+    // In-person capacity enforcement
+    if (effectiveMode === "IN_PERSON" && event.capacityInPerson > 0) {
+      const currentInPerson = await prisma.registration.count({
+        where: { eventId: event.id, attendanceMode: "IN_PERSON" },
+      });
+      if (currentInPerson >= event.capacityInPerson) {
+        return NextResponse.json(
+          {
+            error: `Capacité maximale en présentiel atteinte (${event.capacityInPerson} places). Les inscriptions en présentiel sont closes.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    const onlineCheckinToken =
+      effectiveMode === "ONLINE"
+        ? `online-${event.id.slice(-5)}-${Math.random().toString(36).slice(2, 10)}`
+        : null;
 
     const registration = await prisma.registration.create({
       data: {
@@ -112,9 +173,13 @@ export async function POST(req: NextRequest) {
         email,
         affiliation: d.affiliation.trim(),
         category: d.category,
+        attendanceMode: effectiveMode,
         feeAmount,
+        gdprConsent: true,
+        gdprConsentAt: new Date(),
         paymentStatus: "PENDING",
         idempotencyKey: `reg-${event.id}-${email}`,
+        onlineCheckinToken,
         accommodationRequested: d.accommodationRequested,
       },
     });
@@ -124,7 +189,8 @@ export async function POST(req: NextRequest) {
       action: "REGISTRATION_CREATED",
       entityType: "Registration",
       entityId: registration.id,
-      metadata: { eventId: event.id, category: d.category, feeAmount },
+      after: { category: d.category, attendanceMode: effectiveMode, feeAmount, gdprConsent: true },
+      metadata: { eventId: event.id, category: d.category, attendanceMode: effectiveMode, feeAmount },
     });
 
     return NextResponse.json({ registration }, { status: 201 });

@@ -10,6 +10,9 @@ const reviewSchema = z.object({
   methodology: z.coerce.number().min(0).max(20),
   relevance: z.coerce.number().min(0).max(20),
   clarity: z.coerce.number().min(0).max(20),
+  recommendation: z
+    .enum(["ACCEPT_ORAL", "ACCEPT_POSTER", "MINOR_REVISION", "REJECT"])
+    .default("ACCEPT_ORAL"),
   authorComment: z.string().min(10, "Commentaire aux auteurs requis (min. 10 caractères)"),
   confidentialComment: z.string().optional().default(""),
 });
@@ -33,6 +36,13 @@ export async function POST(
 
   if (assignment.reviewerMember.userId !== auth.user.id) {
     return forbiddenResponse("Cette évaluation ne vous est pas attribuée.");
+  }
+
+  if (!assignment.isActive) {
+    return NextResponse.json(
+      { error: "Cette affectation a été clôturée suite à un conflit d'intérêt déclaré." },
+      { status: 400 }
+    );
   }
 
   const body = await req.json();
@@ -60,12 +70,14 @@ export async function POST(
       reviewerMemberId: assignment.reviewerMemberId,
       criteriaScoresJson: criteriaScores,
       overallScore,
+      recommendation: parsed.data.recommendation,
       authorComment: parsed.data.authorComment.trim(),
       confidentialComment: parsed.data.confidentialComment?.trim() || null,
     },
     update: {
       criteriaScoresJson: criteriaScores,
       overallScore,
+      recommendation: parsed.data.recommendation,
       authorComment: parsed.data.authorComment.trim(),
       confidentialComment: parsed.data.confidentialComment?.trim() || null,
       submittedAt: new Date(),
@@ -82,7 +94,8 @@ export async function POST(
     action: "REVIEW_SUBMITTED",
     entityType: "Submission",
     entityId: assignment.submissionId,
-    metadata: { overallScore },
+    after: { overallScore, recommendation: parsed.data.recommendation },
+    metadata: { overallScore, recommendation: parsed.data.recommendation },
   });
 
   return NextResponse.json({ review });

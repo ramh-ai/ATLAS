@@ -236,7 +236,9 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
           <div className="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
             {registrations.map((reg) => {
               const badge = reg.documents.find((d) => d.type === "BADGE");
-              const cert = reg.documents.find((d) => d.type === "CERTIFICATE");
+              const cert = reg.documents.find(
+                (d) => d.type === "CERTIFICATE" || d.type === "CERT_PARTICIPATION"
+              );
 
               return (
                 <div

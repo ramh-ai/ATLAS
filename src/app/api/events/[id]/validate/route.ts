@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { canValidateEvent, forbiddenResponse, requireAuth } from "@/lib/rbac";
+import { canValidateEventForUser, forbiddenResponse, requireAuth } from "@/lib/rbac";
 import { recordAudit } from "@/lib/audit";
 import { notifyUserAndEmail } from "@/lib/email";
+import {
+  getNextValidationLevel,
+  getValidationChain,
+  isFinalValidationLevel,
+} from "@/lib/event-rules";
 
 const validateSchema = z.object({
-  level: z.enum(["N2", "N3"]),
+  level: z.enum(["N1_N4", "N2", "N3"]),
   decision: z.enum(["APPROVED", "REFUSED"]),
   opinion: z.string().min(5, "Avis motivé requis (min. 5 caractères)"),
   allocatedBudget: z.coerce.number().min(0).optional(),
@@ -33,35 +38,47 @@ export async function POST(
   }
 
   const d = parsed.data;
-  if (!canValidateEvent(auth.user.globalRole, d.level)) {
-    return forbiddenResponse(`Seul le rôle ${d.level} peut effectuer cette validation.`);
-  }
-
   const event = await prisma.event.findUnique({
     where: { id },
-    include: { organizer: true },
+    include: { organizer: true, organizingCommittee: true },
   });
   if (!event) {
     return NextResponse.json({ error: "Manifestation introuvable." }, { status: 404 });
   }
 
-  if (d.level === "N2" && event.status !== "SUBMITTED") {
-    return NextResponse.json(
-      { error: "La validation N2 requiert le statut 'Soumis (attente N2)'." },
-      { status: 400 }
-    );
+  if (!canValidateEventForUser(auth.user, event, d.level)) {
+    return forbiddenResponse(`Vous n'avez pas les droits de validation ${d.level} pour cette entité.`);
   }
-  if (d.level === "N3" && event.status !== "N2_APPROVED") {
+
+  // Determine expected current level cleanly (supports legacy rows without currentValidationLevel)
+  const chain = getValidationChain(event.type, event.organizingEntityType);
+  const expectedLevel =
+    event.currentValidationLevel ??
+    (event.status === "SUBMITTED"
+      ? chain[0]
+      : event.status === "N1_APPROVED"
+        ? "N2"
+        : event.status === "N2_APPROVED"
+          ? "N3"
+          : null);
+
+  if (!expectedLevel || expectedLevel !== d.level) {
     return NextResponse.json(
-      { error: "La validation N3 requiert une validation N2 préalable." },
+      {
+        error: `Validation impossible au niveau ${d.level}. Niveau attendu : ${expectedLevel ?? "aucun (statut " + event.status + ")"}.`,
+      },
       { status: 400 }
     );
   }
 
-  if (d.level === "N3" && d.decision === "APPROVED") {
+  const isFinal = isFinalValidationLevel(event.type, event.organizingEntityType, d.level);
+
+  if (isFinal && d.decision === "APPROVED") {
     if (!d.budgetCode?.trim() || !d.allocatedResources?.trim()) {
       return NextResponse.json(
-        { error: "Le code budgétaire et les ressources allouées sont obligatoires pour la validation N3." },
+        {
+          error: `Le code budgétaire et les ressources allouées sont obligatoires pour la validation finale (${d.level}).`,
+        },
         { status: 400 }
       );
     }
@@ -80,66 +97,91 @@ export async function POST(
   });
 
   let nextStatus = event.status;
+  let nextLevel = event.currentValidationLevel;
   let publishedAt = event.publishedAt;
   let callOpen = event.callOpen;
 
-  if (d.level === "N2") {
-    nextStatus = d.decision === "APPROVED" ? "N2_APPROVED" : "N2_REFUSED";
+  if (d.decision === "REFUSED") {
+    nextStatus =
+      d.level === "N1_N4" ? "N1_REFUSED" : d.level === "N2" ? "N2_REFUSED" : "N3_REFUSED";
+    nextLevel = null;
+  } else if (isFinal) {
+    nextStatus = "PUBLISHED";
+    nextLevel = null;
+    publishedAt = new Date();
+    callOpen = true;
   } else {
-    if (d.decision === "APPROVED") {
-      nextStatus = "PUBLISHED";
-      publishedAt = new Date();
-      callOpen = true;
-    } else {
-      nextStatus = "N3_REFUSED";
-    }
+    nextStatus = d.level === "N1_N4" ? "N1_APPROVED" : "N2_APPROVED";
+    nextLevel = getNextValidationLevel(event.type, event.organizingEntityType, d.level);
   }
 
   const updatedEvent = await prisma.event.update({
     where: { id: event.id },
     data: {
       status: nextStatus,
+      currentValidationLevel: nextLevel,
       publishedAt,
       callOpen,
       allocatedBudget:
-        d.level === "N3" && d.decision === "APPROVED"
+        isFinal && d.decision === "APPROVED"
           ? (d.allocatedBudget ?? event.estimatedBudget)
           : event.allocatedBudget,
       budgetCode:
-        d.level === "N3" && d.decision === "APPROVED" ? d.budgetCode?.trim() : event.budgetCode,
+        isFinal && d.decision === "APPROVED" ? d.budgetCode?.trim() : event.budgetCode,
       resourcesAllocated:
-        d.level === "N3" && d.decision === "APPROVED"
+        isFinal && d.decision === "APPROVED"
           ? d.allocatedResources?.trim()
           : event.resourcesAllocated,
     },
   });
+
+  // Ensure organizing volunteers get free registrations once published
+  if (nextStatus === "PUBLISHED") {
+    const volunteers = event.organizingCommittee.filter((m) => m.role === "VOLUNTEER");
+    for (const vol of volunteers) {
+      await prisma.registration.upsert({
+        where: { eventId_email: { eventId: event.id, email: vol.email } },
+        create: {
+          eventId: event.id,
+          userId: vol.userId,
+          fullName: vol.name,
+          email: vol.email,
+          affiliation: vol.affiliation,
+          category: "VOLUNTEER",
+          attendanceMode: "IN_PERSON",
+          feeAmount: 0,
+          isExempt: true,
+          gdprConsent: true,
+          gdprConsentAt: new Date(),
+          paymentStatus: "PAID",
+          transactionRef: "EXEMPT-VOLUNTEER",
+          idempotencyKey: `vol-reg-${event.id}-${vol.email}`,
+          paidAt: new Date(),
+        },
+        update: {},
+      });
+    }
+  }
 
   await recordAudit({
     actorId: auth.user.id,
     action: `VALIDATION_${d.level}_${d.decision}`,
     entityType: "Event",
     entityId: event.id,
+    before: { status: event.status, currentValidationLevel: event.currentValidationLevel },
+    after: {
+      status: nextStatus,
+      currentValidationLevel: nextLevel,
+      budgetCode: updatedEvent.budgetCode,
+    },
+    reason: d.opinion.trim(),
     metadata: {
-      opinion: d.opinion,
+      level: d.level,
+      decision: d.decision,
       budgetCode: d.budgetCode,
       allocatedResources: d.allocatedResources,
     },
   });
-
-  if (d.level === "N2" && d.decision === "APPROVED") {
-    const rectoratUsers = await prisma.user.findMany({ where: { globalRole: "N3" } });
-    await Promise.all(
-      rectoratUsers.map((r) =>
-        notifyUserAndEmail({
-          userId: r.id,
-          email: r.email,
-          title: `Dossier validé N2 — Attente validation finale N3 : ${event.title}`,
-          message: `Le Doyen (${auth.user.name}) a validé la manifestation "${event.title}". Avis : "${d.opinion}".`,
-          link: `/admin/events/${event.id}`,
-        })
-      )
-    );
-  }
 
   if (d.decision === "REFUSED") {
     await notifyUserAndEmail({
@@ -149,16 +191,41 @@ export async function POST(
       message: `Votre proposition "${event.title}" a été refusée au niveau ${d.level}. Motif : "${d.opinion}". Vous pouvez la modifier et la soumettre à nouveau.`,
       link: `/admin/events/${event.id}`,
     });
-  } else if (d.level === "N3" && d.decision === "APPROVED") {
+  } else if (isFinal) {
     await notifyUserAndEmail({
       userId: event.organizerId,
       email: event.organizer.email,
-      title: `Manifestation validée N3 et publiée : ${event.title}`,
-      message: `Le Rectorat a validé votre manifestation avec le code budgétaire ${d.budgetCode}. La page publique est désormais en ligne.`,
+      title: `Manifestation validée (${d.level}) et publiée : ${event.title}`,
+      message: `Votre manifestation a reçu la validation finale (${d.level}) avec le code budgétaire ${d.budgetCode}. La page publique est désormais en ligne.`,
       link: `/events/${event.slug}`,
     });
     revalidatePath(`/events/${event.slug}`);
     revalidatePath("/");
+    revalidatePath("/agenda");
+  } else if (nextLevel) {
+    const nextUsers =
+      nextLevel === "N3"
+        ? await prisma.user.findMany({ where: { globalRole: "N3" } })
+        : await prisma.user.findMany({
+            where: {
+              globalRole: "N2",
+              ...(event.facultyId
+                ? { OR: [{ facultyId: event.facultyId }, { facultyId: null }] }
+                : {}),
+            },
+          });
+
+    await Promise.all(
+      nextUsers.map((u) =>
+        notifyUserAndEmail({
+          userId: u.id,
+          email: u.email,
+          title: `Dossier validé ${d.level} — Attente validation ${nextLevel} : ${event.title}`,
+          message: `${auth.user.name} (${d.level}) a approuvé "${event.title}". Avis : "${d.opinion}".`,
+          link: `/admin/events/${event.id}`,
+        })
+      )
+    );
   }
 
   return NextResponse.json({ event: updatedEvent, validation });

@@ -1,12 +1,96 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AppShell, type ShellUser } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useLanguage } from "@/components/LanguageProvider";
 import { TRANSLATIONS } from "@/lib/i18n";
-import { CalendarDays, ClipboardList, FileText, Users, ArrowRight, ShieldAlert } from "lucide-react";
+import {
+  CalendarDays,
+  ClipboardList,
+  FileText,
+  Users,
+  ArrowRight,
+  ShieldAlert,
+  Building2,
+  SlidersHorizontal,
+} from "lucide-react";
+
+interface OrganizerMetric {
+  eventId: string;
+  slug: string;
+  title: string;
+  status: string;
+  type: string;
+  faculty: { id: string; code: string; name: string } | null;
+  totalSubmissions: number;
+  submissionsByStatus: Record<string, number>;
+  totalAssignments: number;
+  completedAssignments: number;
+  evaluationProgress: number;
+  totalRegistrations: number;
+  registrationsByCategory: Record<string, number>;
+  paidCount: number;
+  paymentRate: number;
+  checkedInCount: number;
+  estimatedBudget: number;
+  allocatedBudget: number | null;
+  revenueCollected: number | null;
+}
+
+interface FacultyDashboardData {
+  faculty: {
+    id: string;
+    code: string;
+    name: string;
+    departmentsCount: number;
+    laboratoriesCount: number;
+  };
+  eventsCount: number;
+  nationalIntlCount: number;
+  byStatus: Record<string, number>;
+  totalParticipants: number;
+  totalEstimatedBudget: number;
+  totalAllocatedBudget: number;
+  events: Array<{
+    id: string;
+    slug: string;
+    title: string;
+    type: string;
+    status: string;
+    departmentName: string | null;
+    laboratoryName: string | null;
+    participantsCount: number;
+    submissionsCount: number;
+    estimatedBudget: number;
+    allocatedBudget: number | null;
+  }>;
+}
+
+interface RectorateDashboardData {
+  faculties: FacultyDashboardData[];
+  totals: {
+    totalEvents: number;
+    totalNationalIntl: number;
+    totalParticipants: number;
+    totalEstimatedBudget: number;
+    totalAllocatedBudget: number;
+  };
+}
+
+interface SettingsData {
+  delayInternationalDays: number;
+  delayNationalDays: number;
+  delayLocalDays: number;
+  reviewDelayDays: number;
+  paymentDeadlineDays: number;
+  paymentReminderDays: number;
+  maxSubmissionsPerAuthor: number;
+  maxAbstractWords: number;
+  maxPdfSizeMb: number;
+}
 
 interface DashboardProps {
   user: ShellUser;
@@ -14,6 +98,7 @@ interface DashboardProps {
   canCreate: boolean;
   canReadAdmin: boolean;
   eventsCount: number;
+  pendingN1Count: number;
   pendingN2Count: number;
   pendingN3Count: number;
   mySubmissionsCount: number;
@@ -30,11 +115,39 @@ interface DashboardProps {
     organizer: { name: string };
     _count: { submissions: number; registrations: number };
   }>;
+  organizerMetrics: OrganizerMetric[];
+  facultyDashboard: FacultyDashboardData | null;
+  rectorateDashboard: RectorateDashboardData | null;
+  systemSettings: SettingsData;
 }
 
 export function DashboardClient(props: DashboardProps) {
+  const router = useRouter();
   const { lang } = useLanguage();
   const d = TRANSLATIONS[lang].dashboard;
+
+  const [settings, setSettings] = useState<SettingsData>(props.systemSettings);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
+
+  async function saveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingSettings(true);
+    setSettingsMsg(null);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      if (res.ok) {
+        setSettingsMsg("Paramètres réglementaires mis à jour et journalisés.");
+        router.refresh();
+      }
+    } finally {
+      setSavingSettings(false);
+    }
+  }
 
   return (
     <AppShell
@@ -43,6 +156,21 @@ export function DashboardClient(props: DashboardProps) {
       subtitle={`${d.welcome}, ${props.user.name} — ${props.roleLabel}`}
     >
       <div className="space-y-6">
+        {/* Validation Alerts */}
+        {(props.user.globalRole === "N1" || props.user.globalRole === "N4") && props.pendingN1Count > 0 && (
+          <div className="p-4 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/40 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <ShieldAlert className="w-5 h-5 text-[#C8252C] shrink-0" />
+              <p className="text-sm font-medium text-[#A31B21]">
+                <strong>{props.pendingN1Count}</strong> dossier(s) en attente de validation N1/N4.
+              </p>
+            </div>
+            <Link href="/admin/events" className="px-4 py-2 rounded-lg bg-[#C8252C] text-white text-xs font-semibold hover:bg-[#A31B21]">
+              {d.open}
+            </Link>
+          </div>
+        )}
+
         {props.user.globalRole === "N2" && props.pendingN2Count > 0 && (
           <div className="p-4 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -51,10 +179,7 @@ export function DashboardClient(props: DashboardProps) {
                 <strong>{props.pendingN2Count}</strong> dossier(s) en attente de validation N2 (Doyen).
               </p>
             </div>
-            <Link
-              href="/admin/events"
-              className="px-4 py-2 rounded-lg bg-[#C8252C] text-white text-xs font-semibold hover:bg-[#A31B21]"
-            >
+            <Link href="/admin/events" className="px-4 py-2 rounded-lg bg-[#C8252C] text-white text-xs font-semibold hover:bg-[#A31B21]">
               {d.open}
             </Link>
           </div>
@@ -65,13 +190,10 @@ export function DashboardClient(props: DashboardProps) {
             <div className="flex items-center gap-3">
               <ShieldAlert className="w-5 h-5 text-[#00843D] shrink-0" />
               <p className="text-sm font-medium text-[#00662F]">
-                <strong>{props.pendingN3Count}</strong> dossier(s) validé(s) N2 en attente de validation finale N3 (Rectorat).
+                <strong>{props.pendingN3Count}</strong> dossier(s) en attente de validation finale N3 (Rectorat).
               </p>
             </div>
-            <Link
-              href="/admin/events"
-              className="px-4 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]"
-            >
+            <Link href="/admin/events" className="px-4 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]">
               {d.open}
             </Link>
           </div>
@@ -86,7 +208,7 @@ export function DashboardClient(props: DashboardProps) {
             </div>
             <p className="text-3xl font-extrabold text-slate-900 mt-2">{props.eventsCount}</p>
             <p className="text-xs text-slate-500 mt-1">
-              N2: {props.pendingN2Count} • N3: {props.pendingN3Count}
+              N1/N4: {props.pendingN1Count} • N2: {props.pendingN2Count} • N3: {props.pendingN3Count}
             </p>
           </div>
 
@@ -117,6 +239,228 @@ export function DashboardClient(props: DashboardProps) {
             <p className="text-xs text-slate-500 mt-1">{d.kpiRegistrationsSub}</p>
           </div>
         </div>
+
+        {/* M7 RECTORATE (N3) DASHBOARD — 8 Faculties Comparison */}
+        {props.rectorateDashboard && (
+          <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-[#00843D]" />
+                  Tableau de bord Rectorat (N3) — Comparatif des 8 facultés
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Totaux consolidés strictement cohérents avec les tableaux de chaque faculté.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs">
+                <span className="px-3 py-1.5 rounded-lg bg-[#EBF7F0] text-[#00662F] font-bold">
+                  Événements : {props.rectorateDashboard.totals.totalEvents} (Nat./Int. :{" "}
+                  {props.rectorateDashboard.totals.totalNationalIntl})
+                </span>
+                <span className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-900 font-bold">
+                  Participants : {props.rectorateDashboard.totals.totalParticipants}
+                </span>
+                <span className="px-3 py-1.5 rounded-lg bg-[#FDF2F2] text-[#A31B21] font-bold">
+                  Budget alloué :{" "}
+                  {props.rectorateDashboard.totals.totalAllocatedBudget.toLocaleString("fr-FR")} DZD
+                </span>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase">
+                    <th className="py-2.5 px-3">Faculté</th>
+                    <th className="py-2.5 px-3">Événements</th>
+                    <th className="py-2.5 px-3">Conf. Nat. / Int.</th>
+                    <th className="py-2.5 px-3">Participants</th>
+                    <th className="py-2.5 px-3">Budget estimé</th>
+                    <th className="py-2.5 px-3">Budget alloué</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {props.rectorateDashboard.faculties.map((f) => (
+                    <tr key={f.faculty.id}>
+                      <td className="py-2.5 px-3 font-semibold text-slate-900">
+                        {f.faculty.code} — {f.faculty.name}
+                      </td>
+                      <td className="py-2.5 px-3">{f.eventsCount}</td>
+                      <td className="py-2.5 px-3">{f.nationalIntlCount}</td>
+                      <td className="py-2.5 px-3">{f.totalParticipants}</td>
+                      <td className="py-2.5 px-3 font-mono">
+                        {f.totalEstimatedBudget.toLocaleString("fr-FR")} DZD
+                      </td>
+                      <td className="py-2.5 px-3 font-mono font-semibold text-[#00662F]">
+                        {f.totalAllocatedBudget.toLocaleString("fr-FR")} DZD
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="bg-slate-50 font-bold border-t-2 border-slate-300">
+                    <td className="py-2.5 px-3">TOTAL CONSOLIDÉ (8 facultés)</td>
+                    <td className="py-2.5 px-3">{props.rectorateDashboard.totals.totalEvents}</td>
+                    <td className="py-2.5 px-3">{props.rectorateDashboard.totals.totalNationalIntl}</td>
+                    <td className="py-2.5 px-3">{props.rectorateDashboard.totals.totalParticipants}</td>
+                    <td className="py-2.5 px-3 font-mono">
+                      {props.rectorateDashboard.totals.totalEstimatedBudget.toLocaleString("fr-FR")} DZD
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-[#00662F]">
+                      {props.rectorateDashboard.totals.totalAllocatedBudget.toLocaleString("fr-FR")} DZD
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Configurable System Settings (Rectorate) */}
+            <form onSubmit={saveSettings} className="pt-4 border-t border-slate-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <SlidersHorizontal className="w-4 h-4 text-[#00843D]" />
+                  Paramètres réglementaires configurables (Rectorat)
+                </h3>
+                {settingsMsg && <span className="text-xs text-[#00843D] font-semibold">{settingsMsg}</span>}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                <div>
+                  <label className="block text-slate-600 mb-1">Délai Int. (j)</label>
+                  <input type="number" value={settings.delayInternationalDays} onChange={(e) => setSettings({ ...settings, delayInternationalDays: Number(e.target.value) })} className="w-full px-2.5 py-1.5 rounded border border-slate-300" />
+                </div>
+                <div>
+                  <label className="block text-slate-600 mb-1">Délai Nat. (j)</label>
+                  <input type="number" value={settings.delayNationalDays} onChange={(e) => setSettings({ ...settings, delayNationalDays: Number(e.target.value) })} className="w-full px-2.5 py-1.5 rounded border border-slate-300" />
+                </div>
+                <div>
+                  <label className="block text-slate-600 mb-1">Délai Local (j)</label>
+                  <input type="number" value={settings.delayLocalDays} onChange={(e) => setSettings({ ...settings, delayLocalDays: Number(e.target.value) })} className="w-full px-2.5 py-1.5 rounded border border-slate-300" />
+                </div>
+                <div>
+                  <label className="block text-slate-600 mb-1">Paiement RG-08 (J-)</label>
+                  <input type="number" value={settings.paymentDeadlineDays} onChange={(e) => setSettings({ ...settings, paymentDeadlineDays: Number(e.target.value) })} className="w-full px-2.5 py-1.5 rounded border border-slate-300" />
+                </div>
+                <div>
+                  <label className="block text-slate-600 mb-1">Max soumissions/auteur</label>
+                  <input type="number" value={settings.maxSubmissionsPerAuthor} onChange={(e) => setSettings({ ...settings, maxSubmissionsPerAuthor: Number(e.target.value) })} className="w-full px-2.5 py-1.5 rounded border border-slate-300" />
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <button type="submit" disabled={savingSettings} className="px-3.5 py-1.5 rounded-lg bg-[#00843D] text-white text-xs font-semibold cursor-pointer">
+                  Enregistrer les paramètres
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {/* M7 FACULTY (N2) DASHBOARD */}
+        {props.facultyDashboard && (
+          <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Tableau de bord Faculté (N2) — {props.facultyDashboard.faculty.code} ({props.facultyDashboard.faculty.name})
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Événements de vos départements et laboratoires uniquement ({props.facultyDashboard.eventsCount} manifestation(s)).
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="px-3 py-1 rounded-lg bg-[#EBF7F0] text-[#00662F] font-bold">
+                  Participants : {props.facultyDashboard.totalParticipants}
+                </span>
+                <span className="px-3 py-1 rounded-lg bg-slate-100 text-slate-900 font-bold">
+                  Budget alloué : {props.facultyDashboard.totalAllocatedBudget.toLocaleString("fr-FR")} DZD
+                </span>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 uppercase">
+                    <th className="py-2 px-3">Manifestation</th>
+                    <th className="py-2 px-3">Dép. / Labo</th>
+                    <th className="py-2 px-3">Statut</th>
+                    <th className="py-2 px-3">Participants</th>
+                    <th className="py-2 px-3">Budget estimé</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {props.facultyDashboard.events.map((ev) => (
+                    <tr key={ev.id}>
+                      <td className="py-2 px-3 font-semibold text-slate-900">
+                        <Link href={`/admin/events/${ev.id}`} className="hover:underline text-[#00662F]">
+                          {ev.title}
+                        </Link>
+                      </td>
+                      <td className="py-2 px-3 text-slate-600">
+                        {ev.laboratoryName || ev.departmentName || "Faculté"}
+                      </td>
+                      <td className="py-2 px-3">
+                        <StatusBadge status={ev.status} />
+                      </td>
+                      <td className="py-2 px-3">{ev.participantsCount}</td>
+                      <td className="py-2 px-3 font-mono">{ev.estimatedBudget.toLocaleString("fr-FR")} DZD</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* M7 ORGANIZER DASHBOARD */}
+        {props.organizerMetrics.length > 0 && (
+          <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <h2 className="text-lg font-bold text-slate-900">
+              Tableau de bord Organisateur ({props.organizerMetrics.length} manifestation(s))
+            </h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              {props.organizerMetrics.map((m) => (
+                <div key={m.eventId} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <StatusBadge status={m.status} />
+                      <h3 className="font-bold text-sm text-slate-900 mt-1">{m.title}</h3>
+                    </div>
+                    <Link href={`/admin/events/${m.eventId}`} className="text-[#00843D] font-semibold hover:underline">
+                      Gérer →
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="p-2.5 rounded-lg bg-white border border-slate-200">
+                      <p className="text-slate-500">Soumissions ({m.totalSubmissions})</p>
+                      <p className="font-semibold text-slate-900 mt-0.5">
+                        Évaluations : {m.completedAssignments}/{m.totalAssignments} ({m.evaluationProgress}%)
+                      </p>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-white border border-slate-200">
+                      <p className="text-slate-500">Inscrits ({m.totalRegistrations})</p>
+                      <p className="font-semibold text-slate-900 mt-0.5">
+                        Paiement : {m.paymentRate}% • Présents : {m.checkedInCount}
+                      </p>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-white border border-slate-200">
+                      <p className="text-slate-500">Budget prévisionnel</p>
+                      <p className="font-mono font-bold text-slate-900 mt-0.5">
+                        {m.estimatedBudget.toLocaleString("fr-FR")} DZD
+                      </p>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-white border border-slate-200">
+                      <p className="text-slate-500">Recettes (Org./Trésorier)</p>
+                      <p className="font-mono font-bold text-[#00662F] mt-0.5">
+                        {m.revenueCollected !== null
+                          ? `${m.revenueCollected.toLocaleString("fr-FR")} DZD`
+                          : "Accès restreint"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Recent Events & RBAC Card */}
         <div className="grid lg:grid-cols-3 gap-6">
@@ -149,7 +493,7 @@ export function DashboardClient(props: DashboardProps) {
                       </div>
                       <p className="font-semibold text-slate-900 mt-1.5">{evTitle}</p>
                       <p className="text-xs text-slate-600">
-                        {ev.organizer.name} • {ev._count.submissions} • {ev._count.registrations}
+                        {ev.organizer.name} • {ev._count.submissions} soum. • {ev._count.registrations} insc.
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -192,8 +536,8 @@ export function DashboardClient(props: DashboardProps) {
                   {props.canCreate
                     ? "Accès complet (création / gestion)"
                     : props.canReadAdmin
-                      ? "Lecture seule"
-                      : "Aucun accès back-office"}
+                      ? "Lecture / scan"
+                      : "Espace participant"}
                 </p>
               </div>
               {(props.user.committeeMemberships?.length ?? 0) > 0 && (

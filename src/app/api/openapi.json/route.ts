@@ -5,208 +5,190 @@ export async function GET() {
     openapi: "3.0.3",
     info: {
       title: "PUI – R6 Manifestations scientifiques API",
-      version: "1.0.0",
+      version: "2.0.0",
       description:
-        "API REST complète du cycle de vie des manifestations scientifiques universitaires (M1–M5, passerelle de paiement simulée SATIM/CIB/Dahabia idempotente, double-aveugle serveur, badges/attestations QR et modules bonus).",
+        "API REST complète du cycle de vie des manifestations scientifiques universitaires (M1 Événement & validation RG-02/RG-03/RG-04/RG-14/RG-15, M2 Double-aveugle & COI RG-05/RG-06/RG-07, M3 Programme & RG-08, M4 Inscriptions & SATIM/CIB idempotent, M5 Notifications, M6 Éditions PDF/CSV & 5 attestations QR, M7 Tableaux de bord Organisateur/Faculté/Rectorat).",
     },
     servers: [{ url: "/" }],
     tags: [
-      { name: "Auth", description: "Authentification JWT & session" },
-      { name: "Events (M1/M2)", description: "Propositions EV01, validations N2/N3 EV02, comité EV03" },
-      { name: "Submissions & Reviews (M3)", description: "Appels, soumissions CO02, auto-affectation CO03, double-aveugle CO04/CO05" },
-      { name: "Registrations & Payment Mock (M4)", description: "Inscriptions IN01 & passerelle simulée SATIM/CIB/Dahabia IN02" },
-      { name: "Badges & Certificates (M5)", description: "Scan ATS IN04 & attestations QR IN05" },
-      { name: "Bonus (EV05/EV06/PO)", description: "R13 Salles, Programme auto, Actes PDF, BIB & ASJP" },
+      { name: "Auth & Referentials", description: "Authentification JWT, référentiels et paramètres réglables" },
+      { name: "M1 Events & Validation", description: "Propositions, RG-14, circuit RG-02, comités scientifique et d'organisation" },
+      { name: "M2 Call & Double-Blind", description: "Soumissions RG-05, auto-affectation & remplacement COI RG-06, décision RG-07" },
+      { name: "M3 Programme & RG-08", description: "Sessions, conférenciers invités, conflits salle/auteur, retrait RG-08" },
+      { name: "M4 Registrations & SATIM", description: "Inscriptions présentiel/en ligne, loi 18-07, SATIM/CIB idempotent, pointage" },
+      { name: "M5 Notifications", description: "Centre in-app avec compteur de non-lus et e-mails" },
+      { name: "M6 Editions & Certificates", description: "Programme PDF, Livre des résumés, Émargement, CSV et 5 attestations QR" },
+      { name: "M7 Dashboards", description: "Tableaux de bord Organisateur, Faculté (N2) et Rectorat (N3)" },
     ],
     paths: {
       "/api/auth/login": {
         post: {
-          tags: ["Auth"],
+          tags: ["Auth & Referentials"],
           summary: "Connexion utilisateur (cookie HttpOnly JWT)",
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["email", "password"],
-                  properties: {
-                    email: { type: "string", example: "organisateur@univ.dz" },
-                    password: { type: "string", example: "Demo2026!" },
-                  },
-                },
-              },
-            },
-          },
           responses: { "200": { description: "Session ouverte" }, "401": { description: "Identifiants invalides" } },
+        },
+      },
+      "/api/referentials": {
+        get: {
+          tags: ["Auth & Referentials"],
+          summary: "Référentiels : 8 facultés, départements, labos, salles, calendrier rectorat, types fixes",
+          responses: { "200": { description: "Référentiels complets" } },
+        },
+      },
+      "/api/settings": {
+        get: {
+          tags: ["Auth & Referentials"],
+          summary: "Lire les paramètres réglementaires configurables",
+          responses: { "200": { description: "Paramètres actifs" } },
+        },
+        patch: {
+          tags: ["Auth & Referentials"],
+          summary: "Modifier les paramètres réglementaires (Rectorat N3 uniquement)",
+          responses: { "200": { description: "Paramètres mis à jour" }, "403": { description: "Réservé N3" } },
         },
       },
       "/api/events": {
         get: {
-          tags: ["Events (M1/M2)"],
-          summary: "Lister les manifestations (RBAC: A2, A3, N1-N4)",
-          responses: { "200": { description: "Liste des manifestations" }, "403": { description: "Accès refusé (A1)" } },
+          tags: ["M1 Events & Validation"],
+          summary: "Lister les manifestations (scope=public pour l'agenda public, ou vue interne filtrable)",
+          parameters: [
+            { name: "scope", in: "query", schema: { type: "string", enum: ["public", "internal", "admin"] } },
+            { name: "facultyId", in: "query", schema: { type: "string" } },
+            { name: "type", in: "query", schema: { type: "string" } },
+            { name: "from", in: "query", schema: { type: "string" } },
+            { name: "to", in: "query", schema: { type: "string" } },
+          ],
+          responses: { "200": { description: "Liste des manifestations" } },
         },
         post: {
-          tags: ["Events (M1/M2)"],
-          summary: "Créer un brouillon ou soumettre une proposition (EV01)",
-          responses: { "201": { description: "Manifestation créée" }, "403": { description: "Accès refusé" } },
+          tags: ["M1 Events & Validation"],
+          summary: "Créer un brouillon ou soumettre une proposition (RG-14, RG-02, RG-03, RG-15, RG-04)",
+          responses: {
+            "201": { description: "Manifestation créée" },
+            "400": { description: "Refus RG-14 ou formulaire invalide" },
+            "409": { description: "Conflit de salle RG-04" },
+          },
         },
       },
       "/api/events/{id}/validate": {
         post: {
-          tags: ["Events (M1/M2)"],
-          summary: "Validation hiérarchique N2 (Doyen) puis N3 (Rectorat)",
+          tags: ["M1 Events & Validation"],
+          summary: "Validation hiérarchique automatique RG-02 (N1_N4 → N2 → N3)",
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["level", "decision", "opinion"],
-                  properties: {
-                    level: { type: "string", enum: ["N2", "N3"] },
-                    decision: { type: "string", enum: ["APPROVED", "REFUSED"] },
-                    opinion: { type: "string" },
-                    allocatedBudget: { type: "number" },
-                    allocatedResources: { type: "string" },
-                    budgetCode: { type: "string", example: "PUI-2026-R6-108" },
-                  },
-                },
-              },
-            },
-          },
-          responses: { "200": { description: "Validation enregistrée" } },
+          responses: { "200": { description: "Validation enregistrée" }, "403": { description: "RBAC refusé" } },
         },
+      },
+      "/api/events/{id}/organizing-committee": {
+        get: { tags: ["M1 Events & Validation"], summary: "Lister le comité d'organisation", responses: { "200": { description: "OK" } } },
+        post: { tags: ["M1 Events & Validation"], summary: "Ajouter un membre (Président, Trésorier, Logistique, Com, Bénévole)", responses: { "201": { description: "Ajouté" } } },
       },
       "/api/submissions": {
-        get: {
-          tags: ["Submissions & Reviews (M3)"],
-          summary: "Mes soumissions avec rapport anonymisé (CO07 — sans identité évaluateur)",
-          responses: { "200": { description: "Soumissions de l'auteur" } },
-        },
-        post: {
-          tags: ["Submissions & Reviews (M3)"],
-          summary: "Déposer une communication (CO02) ou révision (CO08)",
-          responses: { "201": { description: "Soumission enregistrée avec numéro unique" } },
-        },
+        get: { tags: ["M2 Call & Double-Blind"], summary: "Mes soumissions avec rapport anonymisé (RG-07)", responses: { "200": { description: "OK" } } },
+        post: { tags: ["M2 Call & Double-Blind"], summary: "Déposer une communication (RG-05 : oral/poster, ar/fr/en, <=300 mots, <=10 Mo, max 3/auteur)", responses: { "201": { description: "OK" }, "400": { description: "Refus RG-05" } } },
       },
       "/api/events/{id}/auto-assign": {
-        post: {
-          tags: ["Submissions & Reviews (M3)"],
-          summary: "Auto-affectation équilibrée de N évaluateurs sans conflit d'affiliation (CO03)",
-          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
-          responses: { "200": { description: "Affectations créées" } },
-        },
+        post: { tags: ["M2 Call & Double-Blind"], summary: "Auto-affectation équilibrée sans conflit d'affiliation ni co-auteur (RG-06)", responses: { "200": { description: "OK" } } },
       },
       "/api/reviews": {
-        get: {
-          tags: ["Submissions & Reviews (M3)"],
-          summary: "Espace évaluateur double-aveugle (CO04 — auteurs & affiliations masqués côté serveur)",
-          responses: { "200": { description: "Affectations anonymisées" } },
-        },
+        get: { tags: ["M2 Call & Double-Blind"], summary: "Espace évaluateur double-aveugle (URL signée temporaire, zéro identité)", responses: { "200": { description: "OK" } } },
       },
       "/api/reviews/{assignmentId}": {
-        post: {
-          tags: ["Submissions & Reviews (M3)"],
-          summary: "Soumettre une grille pondérée (CO05)",
-          parameters: [{ name: "assignmentId", in: "path", required: true, schema: { type: "string" } }],
-          responses: { "200": { description: "Évaluation enregistrée" } },
-        },
+        post: { tags: ["M2 Call & Double-Blind"], summary: "Soumettre notation pondérée + recommandation", responses: { "200": { description: "OK" } } },
+      },
+      "/api/reviews/{assignmentId}/conflict": {
+        post: { tags: ["M2 Call & Double-Blind"], summary: "Déclarer un conflit d'intérêt → remplacement automatique sans intervention humaine (RG-06)", responses: { "200": { description: "Remplacé" } } },
+      },
+      "/api/submissions/{id}/decision": {
+        post: { tags: ["M2 Call & Double-Blind"], summary: "Décision du président (ACCEPTED_ORAL, ACCEPTED_POSTER, MINOR_REVISION, REJECTED) + rapport anonymisé (RG-07)", responses: { "200": { description: "OK" } } },
+      },
+      "/api/events/{id}/sessions": {
+        get: { tags: ["M3 Programme & RG-08"], summary: "Lister les sessions du programme", responses: { "200": { description: "OK" } } },
+        post: { tags: ["M3 Programme & RG-08"], summary: "Créer une session ou programmer une présentation (blocage conflits salle/orateur)", responses: { "201": { description: "OK" }, "409": { description: "Conflit salle ou orateur" } } },
+      },
+      "/api/events/{id}/invited-speakers": {
+        post: { tags: ["M3 Programme & RG-08"], summary: "Ajouter un conférencier invité avec inscription gratuite automatique", responses: { "201": { description: "OK" } } },
+      },
+      "/api/events/{id}/rg08-check": {
+        post: { tags: ["M3 Programme & RG-08"], summary: "Exécuter rappel J-7 ou retrait automatique RG-08 (J-15)", responses: { "200": { description: "OK" } } },
       },
       "/api/registrations": {
-        post: {
-          tags: ["Registrations & Payment Mock (M4)"],
-          summary: "Créer ou réutiliser une inscription par catégorie (IN01 — sans doublon)",
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["eventId", "fullName", "email", "affiliation", "category"],
-                  properties: {
-                    eventId: { type: "string" },
-                    fullName: { type: "string" },
-                    email: { type: "string" },
-                    affiliation: { type: "string" },
-                    category: { type: "string", enum: ["PRESENTER", "LISTENER", "STUDENT"] },
-                  },
-                },
-              },
-            },
-          },
-          responses: { "201": { description: "Inscription créée" }, "200": { description: "Inscription en attente réutilisée" } },
-        },
+        post: { tags: ["M4 Registrations & SATIM"], summary: "Inscription présentiel/en ligne avec consentement Loi 18-07 et contrôle capacité", responses: { "201": { description: "Créée" } } },
+      },
+      "/api/registrations/online-checkin": {
+        get: { tags: ["M4 Registrations & SATIM"], summary: "Pointage en ligne via lien personnel", responses: { "200": { description: "Pointé" } } },
       },
       "/api/payments/initiate": {
-        post: {
-          tags: ["Registrations & Payment Mock (M4)"],
-          summary: "Initialiser une transaction simulée SATIM / CIB / Dahabia (IN02)",
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["registrationId", "gateway"],
-                  properties: {
-                    registrationId: { type: "string" },
-                    gateway: { type: "string", enum: ["SATIM", "CIB", "DAHABIA"] },
-                  },
-                },
-              },
-            },
-          },
-          responses: { "200": { description: "URL du terminal simulé /payment/{txId}" } },
-        },
+        post: { tags: ["M4 Registrations & SATIM"], summary: "Initialiser paiement simulé SATIM / CIB / Dahabia", responses: { "200": { description: "OK" } } },
       },
       "/api/payments/webhook": {
-        post: {
-          tags: ["Registrations & Payment Mock (M4)"],
-          summary: "Webhook idempotent de confirmation SATIM / CIB / Dahabia (IN02)",
-          description:
-            "Reçoit le résultat simulé (SUCCEEDED, FAILED, GATEWAY_DOWN). Un échec ou une panne laisse l'inscription PENDING pour permettre une réessai sans doublon. Un rejeu sur le même idempotencyKey est strictement idempotent.",
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["idempotencyKey", "transactionId", "status"],
-                  properties: {
-                    idempotencyKey: { type: "string", example: "tx-demo-001" },
-                    transactionId: { type: "string" },
-                    status: { type: "string", enum: ["SUCCEEDED", "FAILED", "GATEWAY_DOWN"] },
-                    externalRef: { type: "string", example: "SATIM-2026-991122" },
-                  },
-                },
-              },
-            },
-          },
-          responses: { "200": { description: "Webhook traité (ou idempotentReplay: true)" } },
-        },
+        post: { tags: ["M4 Registrations & SATIM"], summary: "Webhook idempotent SATIM / CIB / Dahabia", responses: { "200": { description: "OK" } } },
       },
       "/api/ats/scan": {
-        post: {
-          tags: ["Badges & Certificates (M5)"],
-          summary: "Scanner un badge QR (personnel ATS A3) — confirme inscription, paiement et pointe la présence (IN04)",
-          responses: { "200": { description: "Badge validé & présence enregistrée" }, "402": { description: "Paiement non réglé" } },
+        post: { tags: ["M4 Registrations & SATIM"], summary: "Scan badge QR par ATS ou bénévole", responses: { "200": { description: "Présence confirmée" } } },
+      },
+      "/api/notifications": {
+        get: { tags: ["M5 Notifications"], summary: "Centre de notifications in-app par utilisateur avec compteur de non-lus", responses: { "200": { description: "OK" } } },
+        patch: { tags: ["M5 Notifications"], summary: "Marquer comme lu", responses: { "200": { description: "OK" } } },
+      },
+      "/api/events/{id}/editions": {
+        get: {
+          tags: ["M6 Editions & Certificates"],
+          summary: "Exporter Programme PDF, Livre des résumés PDF, Participants PDF ou Feuille d'émargement PDF/CSV",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "type", in: "query", schema: { type: "string", enum: ["programme", "abstract_book", "participants_pdf", "attendance_sheet"] } },
+            { name: "format", in: "query", schema: { type: "string", enum: ["pdf", "csv"] } },
+          ],
+          responses: { "200": { description: "Document généré" } },
         },
       },
       "/api/certificates/issue": {
         post: {
-          tags: ["Badges & Certificates (M5)"],
-          summary: "Délivrer l'attestation de présence PDF avec QR code (IN05 — uniquement si présent)",
-          responses: { "201": { description: "Attestation générée" }, "400": { description: "Participant non pointé présent" } },
+          tags: ["M6 Editions & Certificates"],
+          summary: "Émettre une attestation PDF A4 paysage avec QR code (Participation, Communication, Évaluateur, Comité org., Bénévole)",
+          description: "Exige la fin de la manifestation, vérifie les conditions métier en base de données et garantit l'unicité (aucun doublon par personne, manifestation et type).",
+          responses: {
+            "200": { description: "Attestation déjà délivrée retournée sans doublon (alreadyIssued: true)" },
+            "201": { description: "Attestation générée avec notification et code QR unique" },
+            "400": { description: "Condition métier non remplie (événement non terminé, absent, session non tenue, évaluations incomplètes)" },
+            "403": { description: "Accès refusé (réservé au bénéficiaire ou à l'organisateur autorisé)" },
+          },
+        },
+      },
+      "/api/documents/{id}/download": {
+        get: {
+          tags: ["M6 Editions & Certificates"],
+          summary: "Télécharger un document ou une attestation PDF",
+          description: "Pour les attestations, l'accès est strictement réservé au bénéficiaire ou à un organisateur autorisé sur la manifestation.",
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "307": { description: "Redirection vers l'URL signée du PDF" },
+            "401": { description: "Authentification requise pour les attestations" },
+            "403": { description: "Téléchargement interdit aux tiers non autorisés" },
+          },
+        },
+      },
+      "/verify/{code}": {
+        get: {
+          tags: ["M6 Editions & Certificates"],
+          summary: "Vérification publique d'authenticité par QR code (sans connexion)",
+          description: "Retourne uniquement la validité, le type, le nom du bénéficiaire, le titre de l'événement et la date d'émission (aucune autre donnée personnelle).",
+          parameters: [{ name: "code", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "200": { description: "Page de vérification publique" } },
+        },
+      },
+      "/api/dashboards": {
+        get: {
+          tags: ["M7 Dashboards"],
+          summary: "Tableaux de bord Organisateur, Faculté (N2) et Rectorat (N3 — 8 facultés)",
+          responses: { "200": { description: "Métriques agrégées" }, "403": { description: "Accès refusé (A1/A3)" } },
         },
       },
       "/api/bonus/r13-rooms": {
         get: {
-          tags: ["Bonus (EV05/EV06/PO)"],
-          summary: "API mock R13 — Disponibilité des amphithéâtres et salles (EV05)",
-          responses: { "200": { description: "Liste des salles disponibles" } },
+          tags: ["M1 Events & Validation"],
+          summary: "Salles de l'entité & R13 avec vérification de disponibilité sur dates",
+          responses: { "200": { description: "OK" } },
         },
       },
     },

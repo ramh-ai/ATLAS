@@ -8,11 +8,20 @@ import { FileDown, ShieldCheck } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 const TYPE_LABELS: Record<string, string> = {
-  RECEIPT: "Reçu de paiement (IN03)",
-  BADGE: "Badge participant (IN04)",
-  CERTIFICATE: "Attestation de présence (IN05)",
-  PROCEEDINGS: "Actes / Proceedings (PO-01)",
-  FINAL_REPORT: "Rapport final (PO-04)",
+  RECEIPT: "Reçu de paiement",
+  BADGE: "Badge participant QR",
+  CERTIFICATE: "Attestation de participation",
+  CERT_PARTICIPATION: "Attestation de participation",
+  CERT_COMMUNICATION: "Attestation de communication",
+  CERT_EVALUATOR: "Attestation d'évaluateur",
+  CERT_ORGANIZING: "Attestation comité d'organisation",
+  CERT_VOLUNTEER: "Attestation de bénévolat",
+  PROGRAMME: "Programme scientifique",
+  ABSTRACT_BOOK: "Livre des résumés",
+  ATTENDANCE_SHEET: "Feuille d'émargement",
+  PARTICIPANTS_LIST: "Liste des participants",
+  PROCEEDINGS: "Actes / Proceedings",
+  FINAL_REPORT: "Rapport final",
 };
 
 export default async function GeneratedDocumentsPage() {

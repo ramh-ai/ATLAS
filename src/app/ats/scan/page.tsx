@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { canScanBadges } from "@/lib/rbac";
+import { canScanBadgesForEvent } from "@/lib/rbac";
 import { AppShell } from "@/components/AppShell";
 import { AtsScanClient } from "./AtsScanClient";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function AtsScanPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (!canScanBadges(user.globalRole)) redirect("/dashboard");
+  if (!(await canScanBadgesForEvent(user))) redirect("/dashboard");
 
   const paidRegistrations = await prisma.registration.findMany({
     where: { paymentStatus: "PAID" },
@@ -22,6 +22,12 @@ export default async function AtsScanPage() {
     },
   });
 
+  const isVolunteer = Boolean(
+    await prisma.organizingCommitteeMember.findFirst({
+      where: { userId: user.id, role: "VOLUNTEER" },
+    })
+  );
+
   return (
     <AppShell
       user={{
@@ -30,8 +36,9 @@ export default async function AtsScanPage() {
         name: user.name,
         affiliation: user.affiliation,
         globalRole: user.globalRole,
+        isVolunteer,
       }}
-      title="Scan badges ATS (IN04 / IN05)"
+      title="Scan badges ATS & Bénévoles"
       subtitle="Contrôle d'accès mobile (caméra QR ou saisie manuelle) et délivrance d'attestations"
     >
       <AtsScanClient registrations={JSON.parse(JSON.stringify(paidRegistrations))} />

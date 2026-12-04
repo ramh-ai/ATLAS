@@ -63,6 +63,13 @@ export function HomeClient({
           <nav aria-label="Actions principales" className="flex flex-wrap items-center gap-2">
             <LanguageSwitcher />
             <Link
+              href="/agenda"
+              className="inline-flex items-center justify-center gap-2 rounded-md border border-[#BEC9BF] bg-white px-3 py-2.5 text-sm font-semibold text-[#181D19] transition-colors hover:bg-[#F1F5EF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005030]"
+            >
+              <CalendarDays className="h-4 w-4 text-[#005030]" aria-hidden="true" />
+              Agenda
+            </Link>
+            <Link
               href="/verify"
               className="inline-flex items-center justify-center gap-2 rounded-md border border-[#BEC9BF] bg-white px-3 py-2.5 text-sm font-semibold text-[#181D19] transition-colors hover:bg-[#F1F5EF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005030]"
             >
