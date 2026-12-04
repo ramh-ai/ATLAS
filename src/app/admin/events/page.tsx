@@ -53,7 +53,7 @@ export default async function AdminEventsPage() {
           {canCreateEvent(user.globalRole) && (
             <Link
               href="/admin/events/new"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white text-sm font-semibold"
             >
               <CalendarPlus className="w-4 h-4" />
               Nouvelle proposition (EV01)
@@ -106,7 +106,7 @@ export default async function AdminEventsPage() {
                   )}
                   <Link
                     href={`/admin/events/${ev.id}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]"
                   >
                     Gérer / Valider
                     <ArrowRight className="w-3.5 h-3.5" />

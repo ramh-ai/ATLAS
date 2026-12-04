@@ -47,12 +47,12 @@ export function ReviewerSpaceClient({
   return (
     <div className="space-y-6">
       {presidentEvents.length > 0 && (
-        <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/30 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-bold text-indigo-950">
+            <p className="text-sm font-bold text-[#A31B21]">
               Vous êtes Président(e) du comité scientifique
             </p>
-            <p className="text-xs text-indigo-800">
+            <p className="text-xs text-[#C8252C]">
               Accédez au tableau de bord de décision, d&apos;auto-affectation et de relance (CO06).
             </p>
           </div>
@@ -61,7 +61,7 @@ export function ReviewerSpaceClient({
               <Link
                 key={ev.id}
                 href={`/admin/events/${ev.id}/submissions`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-800 hover:bg-indigo-900 text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C8252C] hover:bg-[#A31B21] text-white text-xs font-semibold"
               >
                 Dashboard Président — {ev.title.slice(0, 32)}…
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -71,8 +71,8 @@ export function ReviewerSpaceClient({
         </div>
       )}
 
-      <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center gap-2.5 text-xs text-blue-950">
-        <Shield className="w-4 h-4 text-blue-800 shrink-0" />
+      <div className="p-3.5 rounded-xl bg-[#EBF7F0] border border-[#00843D]/30 flex items-center gap-2.5 text-xs text-[#00662F]">
+        <Shield className="w-4 h-4 text-[#00843D] shrink-0" />
         <span>
           <strong>Double-aveugle garanti côté serveur :</strong> aucun nom d&apos;auteur, e-mail,
           affiliation ni nom de fichier d&apos;origine n&apos;est transmis par l&apos;API.
@@ -160,14 +160,14 @@ function AssignmentCard({ assignment }: { assignment: BlindAssignment }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded bg-slate-900 text-white font-mono text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded bg-[#00843D] text-white font-mono text-xs font-bold">
               {assignment.submission.number}
             </span>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
               {assignment.submission.theme.title}
             </span>
             {assignment.completedAt ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EBF7F0] text-[#00662F]">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Évaluée ({assignment.review?.overallScore}/20)
               </span>
@@ -187,7 +187,7 @@ function AssignmentCard({ assignment }: { assignment: BlindAssignment }) {
           href={assignment.submission.blindPdfUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold"
         >
           <FileText className="w-3.5 h-3.5" />
           Télécharger {assignment.submission.blindFileName}
@@ -199,7 +199,7 @@ function AssignmentCard({ assignment }: { assignment: BlindAssignment }) {
       </p>
 
       {error && (
-        <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
+        <div className="p-3 rounded-lg bg-[#FDF2F2] border border-[#C8252C]/40 text-xs text-[#C8252C] font-medium">
           {error}
         </div>
       )}
@@ -212,7 +212,7 @@ function AssignmentCard({ assignment }: { assignment: BlindAssignment }) {
       <form onSubmit={submitReview} className="space-y-4 border-t border-slate-200 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-slate-900">Grille pondérée (CO05)</h3>
-          <span className="px-3 py-1 rounded-lg bg-blue-50 text-blue-900 text-xs font-bold border border-blue-200">
+          <span className="px-3 py-1 rounded-lg bg-[#EBF7F0] text-[#00662F] text-xs font-bold border border-[#00843D]/30">
             Score global calculé : {Number.isFinite(previewScore) ? previewScore : "—"} / 20
           </span>
         </div>
@@ -312,7 +312,7 @@ function AssignmentCard({ assignment }: { assignment: BlindAssignment }) {
           <button
             type="submit"
             disabled={loading}
-            className="px-4 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
           >
             {loading ? "Enregistrement..." : "Soumettre l'évaluation"}
           </button>

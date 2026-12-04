@@ -61,16 +61,16 @@ export default async function DashboardPage() {
       <div className="space-y-6">
         {/* Role action banner */}
         {user.globalRole === "N2" && pendingN2Count > 0 && (
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <ShieldAlert className="w-5 h-5 text-amber-800 shrink-0" />
-              <p className="text-sm font-medium text-amber-950">
+              <ShieldAlert className="w-5 h-5 text-[#C8252C] shrink-0" />
+              <p className="text-sm font-medium text-[#A31B21]">
                 Vous avez <strong>{pendingN2Count}</strong> dossier(s) en attente de validation N2 (Doyen).
               </p>
             </div>
             <Link
               href="/admin/events"
-              className="px-4 py-2 rounded-lg bg-amber-800 text-white text-xs font-semibold hover:bg-amber-900"
+              className="px-4 py-2 rounded-lg bg-[#C8252C] text-white text-xs font-semibold hover:bg-[#A31B21]"
             >
               Traiter les dossiers
             </Link>
@@ -78,16 +78,16 @@ export default async function DashboardPage() {
         )}
 
         {user.globalRole === "N3" && pendingN3Count > 0 && (
-          <div className="p-4 rounded-xl bg-sky-50 border border-sky-300 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-xl bg-[#EBF7F0] border border-[#00843D]/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <ShieldAlert className="w-5 h-5 text-sky-800 shrink-0" />
-              <p className="text-sm font-medium text-sky-950">
+              <ShieldAlert className="w-5 h-5 text-[#00843D] shrink-0" />
+              <p className="text-sm font-medium text-[#00662F]">
                 Vous avez <strong>{pendingN3Count}</strong> dossier(s) validé(s) N2 en attente de validation finale N3 (Rectorat).
               </p>
             </div>
             <Link
               href="/admin/events"
-              className="px-4 py-2 rounded-lg bg-sky-800 text-white text-xs font-semibold hover:bg-sky-900"
+              className="px-4 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]"
             >
               Valider &amp; budgéter
             </Link>
@@ -99,7 +99,7 @@ export default async function DashboardPage() {
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <div className="flex items-center justify-between text-slate-600 text-xs font-semibold uppercase">
               <span>Manifestations</span>
-              <CalendarDays className="w-4 h-4 text-blue-700" />
+              <CalendarDays className="w-4 h-4 text-[#00843D]" />
             </div>
             <p className="text-3xl font-extrabold text-slate-900 mt-2">{eventsCount}</p>
             <p className="text-xs text-slate-500 mt-1">
@@ -110,7 +110,7 @@ export default async function DashboardPage() {
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <div className="flex items-center justify-between text-slate-600 text-xs font-semibold uppercase">
               <span>Mes soumissions</span>
-              <FileText className="w-4 h-4 text-indigo-700" />
+              <FileText className="w-4 h-4 text-[#C8252C]" />
             </div>
             <p className="text-3xl font-extrabold text-slate-900 mt-2">{mySubmissionsCount}</p>
             <p className="text-xs text-slate-500 mt-1">Communications déposées</p>
@@ -119,7 +119,7 @@ export default async function DashboardPage() {
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <div className="flex items-center justify-between text-slate-600 text-xs font-semibold uppercase">
               <span>Évaluations à faire</span>
-              <ClipboardList className="w-4 h-4 text-amber-700" />
+              <ClipboardList className="w-4 h-4 text-[#C8252C]" />
             </div>
             <p className="text-3xl font-extrabold text-slate-900 mt-2">{myAssignmentsCount}</p>
             <p className="text-xs text-slate-500 mt-1">Grilles double-aveugle en attente</p>
@@ -128,7 +128,7 @@ export default async function DashboardPage() {
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <div className="flex items-center justify-between text-slate-600 text-xs font-semibold uppercase">
               <span>Inscriptions</span>
-              <Users className="w-4 h-4 text-emerald-700" />
+              <Users className="w-4 h-4 text-[#00843D]" />
             </div>
             <p className="text-3xl font-extrabold text-slate-900 mt-2">{registrationsCount}</p>
             <p className="text-xs text-slate-500 mt-1">Toutes manifestations confondues</p>
@@ -143,7 +143,7 @@ export default async function DashboardPage() {
               {canCreateEvent(user.globalRole) && (
                 <Link
                   href="/admin/events/new"
-                  className="px-3 py-1.5 rounded-lg bg-blue-800 text-white text-xs font-semibold hover:bg-blue-900"
+                  className="px-3 py-1.5 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]"
                 >
                   + Nouvelle proposition
                 </Link>
@@ -175,7 +175,7 @@ export default async function DashboardPage() {
                     {canReadEventsAdmin(user.globalRole) && (
                       <Link
                         href={`/admin/events/${ev.id}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]"
                       >
                         Ouvrir
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -205,9 +205,9 @@ export default async function DashboardPage() {
                 </p>
               </div>
               {committeeMemberships.length > 0 && (
-                <div className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200">
-                  <p className="font-semibold text-indigo-950">Rôles par événement (Comité)</p>
-                  <ul className="mt-1 space-y-1 text-indigo-900">
+                <div className="p-2.5 rounded-lg bg-[#FDF2F2] border border-[#C8252C]/30">
+                  <p className="font-semibold text-[#A31B21]">Rôles par événement (Comité)</p>
+                  <ul className="mt-1 space-y-1 text-[#C8252C]">
                     {committeeMemberships.map((m) => (
                       <li key={m.id}>
                         • {m.event.title} : <strong>{m.role}</strong>

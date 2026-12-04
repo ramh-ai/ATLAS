@@ -97,12 +97,12 @@ export function NewSubmissionForm({
   if (ackNumber) {
     return (
       <div className="bg-white rounded-2xl border border-emerald-300 p-8 text-center space-y-4 max-w-xl mx-auto">
-        <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto" />
+        <CheckCircle2 className="w-12 h-12 text-[#00843D] mx-auto" />
         <h2 className="text-xl font-bold text-slate-900">Soumission enregistrée</h2>
         <p className="text-sm text-slate-600">
           Accusé de réception horodaté généré. Votre numéro de soumission unique est :
         </p>
-        <p className="inline-block px-4 py-2 rounded-xl bg-slate-900 text-white font-mono text-lg font-bold">
+        <p className="inline-block px-4 py-2 rounded-xl bg-[#00843D] text-white font-mono text-lg font-bold">
           {ackNumber}
         </p>
         <div>
@@ -112,7 +112,7 @@ export function NewSubmissionForm({
               router.push("/submissions");
               router.refresh();
             }}
-            className="mt-2 px-5 py-2.5 rounded-xl bg-blue-800 text-white text-sm font-semibold hover:bg-blue-900 cursor-pointer"
+            className="mt-2 px-5 py-2.5 rounded-xl bg-[#00843D] text-white text-sm font-semibold hover:bg-[#00662F] cursor-pointer"
           >
             Voir mes soumissions
           </button>
@@ -127,7 +127,7 @@ export function NewSubmissionForm({
       className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5"
     >
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 font-medium">
+        <div role="alert" className="p-3.5 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/40 text-sm text-[#C8252C] font-medium">
           {error}
         </div>
       )}
@@ -224,7 +224,7 @@ export function NewSubmissionForm({
                 { name: "", email: "", affiliation: "", isCorresponding: false },
               ])
             }
-            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-800 hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#00843D] hover:underline cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Ajouter un co-auteur
@@ -272,7 +272,7 @@ export function NewSubmissionForm({
               <button
                 type="button"
                 onClick={() => setAuthors((prev) => prev.filter((_, i) => i !== idx))}
-                className="sm:col-span-1 p-2 text-rose-700 hover:bg-rose-50 rounded-lg cursor-pointer"
+                className="sm:col-span-1 p-2 text-[#C8252C] hover:bg-rose-50 rounded-lg cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -290,7 +290,7 @@ export function NewSubmissionForm({
           type="file"
           accept=".pdf,application/pdf"
           onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
-          className="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-800 hover:file:bg-blue-100"
+          className="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EBF7F0] file:text-[#00843D] hover:file:bg-blue-100"
         />
       </div>
 
@@ -298,7 +298,7 @@ export function NewSubmissionForm({
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white text-sm font-semibold cursor-pointer"
         >
           <Upload className="w-4 h-4" />
           {loading ? "Envoi en cours..." : "Déposer la communication"}

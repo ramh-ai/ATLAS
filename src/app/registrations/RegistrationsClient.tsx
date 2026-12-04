@@ -101,7 +101,7 @@ export function RegistrationsClient({ registrations }: { registrations: RegItem[
                   <StatusBadge status={reg.paymentStatus} />
                   <StatusBadge status={reg.category} />
                   {reg.checkedInAt && (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EBF7F0] text-[#00662F] border border-emerald-300">
                       Présent(e) vérifié(e)
                     </span>
                   )}
@@ -134,7 +134,7 @@ export function RegistrationsClient({ registrations }: { registrations: RegItem[
                     type="button"
                     disabled={loadingId === reg.id}
                     onClick={() => retryPay(reg.id)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
                   >
                     <CreditCard className="w-3.5 h-3.5" />
                     {loadingId === reg.id ? "Ouverture..." : "Payer / Réessayer"}
@@ -149,7 +149,7 @@ export function RegistrationsClient({ registrations }: { registrations: RegItem[
                       rel="noreferrer"
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                     >
-                      <FileText className="w-3.5 h-3.5 text-blue-700" />
+                      <FileText className="w-3.5 h-3.5 text-[#00843D]" />
                       Reçu PDF
                     </a>
                   )}
@@ -158,7 +158,7 @@ export function RegistrationsClient({ registrations }: { registrations: RegItem[
                       href={`/api/documents/${badge.id}/download`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]"
                     >
                       <QrCode className="w-3.5 h-3.5" />
                       Badge QR ({badge.verificationCode})
@@ -170,7 +170,7 @@ export function RegistrationsClient({ registrations }: { registrations: RegItem[
                         href={`/api/documents/${certificate.id}/download`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]"
                       >
                         <Award className="w-3.5 h-3.5" />
                         Attestation PDF

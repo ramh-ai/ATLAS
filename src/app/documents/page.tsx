@@ -77,7 +77,7 @@ export default async function GeneratedDocumentsPage() {
                     {doc.targetEmail && <p className="text-slate-500">{doc.targetEmail}</p>}
                   </td>
                   <td className="py-3 px-4 text-slate-700">{doc.event.title}</td>
-                  <td className="py-3 px-4 font-mono font-bold text-blue-900">
+                  <td className="py-3 px-4 font-mono font-bold text-[#00662F]">
                     {doc.verificationCode}
                   </td>
                   <td className="py-3 px-4 font-mono text-slate-500">
@@ -88,7 +88,7 @@ export default async function GeneratedDocumentsPage() {
                       href={`/api/documents/${doc.id}/download`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#00843D] text-white font-semibold hover:bg-[#00662F]"
                     >
                       <FileDown className="w-3.5 h-3.5" />
                       PDF
@@ -97,7 +97,7 @@ export default async function GeneratedDocumentsPage() {
                       href={`/verify/${doc.verificationCode}`}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-800 font-semibold hover:bg-slate-50"
                     >
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#00843D]" />
                       Vérifier
                     </Link>
                   </td>

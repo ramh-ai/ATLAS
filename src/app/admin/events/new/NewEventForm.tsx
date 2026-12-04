@@ -81,7 +81,7 @@ export function NewEventForm() {
       className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6"
     >
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 font-medium">
+        <div role="alert" className="p-3.5 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/40 text-sm text-[#C8252C] font-medium">
           {error}
         </div>
       )}
@@ -100,7 +100,7 @@ export function NewEventForm() {
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
           />
           {titleTooShort && (
-            <p className="text-xs text-rose-600 mt-1">Minimum 4 caractères requis.</p>
+            <p className="text-xs text-[#C8252C] mt-1">Minimum 4 caractères requis.</p>
           )}
         </div>
 
@@ -155,7 +155,7 @@ export function NewEventForm() {
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
           />
           {dateInvalid && (
-            <p className="text-xs text-rose-600 mt-1">
+            <p className="text-xs text-[#C8252C] mt-1">
               La date de fin doit être postérieure ou égale à la date de début.
             </p>
           )}
@@ -226,7 +226,7 @@ export function NewEventForm() {
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
           />
           {objectivesTooShort && (
-            <p className="text-xs text-rose-600 mt-1">Minimum 10 caractères requis.</p>
+            <p className="text-xs text-[#C8252C] mt-1">Minimum 10 caractères requis.</p>
           )}
         </div>
       </div>
@@ -275,7 +275,7 @@ export function NewEventForm() {
           <button
             type="button"
             onClick={() => setThemes((prev) => [...prev, { title: "", description: "" }])}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-800 hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#00843D] hover:underline cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Ajouter un thème
@@ -311,7 +311,7 @@ export function NewEventForm() {
                 type="button"
                 aria-label="Supprimer le thème"
                 onClick={() => setThemes((prev) => prev.filter((_, i) => i !== idx))}
-                className="sm:col-span-1 p-2 text-rose-700 hover:bg-rose-50 rounded-lg cursor-pointer"
+                className="sm:col-span-1 p-2 text-[#C8252C] hover:bg-rose-50 rounded-lg cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -333,7 +333,7 @@ export function NewEventForm() {
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white text-sm font-semibold cursor-pointer"
         >
           <Send className="w-4 h-4" />
           Soumettre pour validation N2

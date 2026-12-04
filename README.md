@@ -5,7 +5,7 @@ Plateforme universitaire complète du cycle de vie des manifestations scientifiq
 ## Stack Technique
 
 - **Frontend / Backend** : Next.js 16 (App Router), TypeScript, Tailwind CSS v4
-- **Base de données** : PostgreSQL 16 + Prisma ORM (diagramme ERD dans [docs/database-schema.mmd](docs/database-schema.mmd))
+- **Base de données** : MySQL 8.4 + Prisma ORM (diagramme ERD dans [docs/database-schema.mmd](docs/database-schema.mmd))
 - **Stockage fichiers** : MinIO (S3-compatible) avec URLs signées temporaires (mode local signé disponible hors Docker)
 - **E-mails** : Nodemailer + MailHog (`:1025` / `:8025`) + boîte de développement intégrée `/dev/emails`
 - **Auth & Sécurité** : JWT signé (`jose`) en cookie `HttpOnly` + RBAC serveur strict + journal d'audit horodaté
@@ -22,7 +22,7 @@ docker compose up --build
 
 Cela démarre :
 - **App Next.js** : `http://localhost:3000` (migration Prisma + seed automatique au démarrage)
-- **PostgreSQL 16** : `localhost:5432`
+- **MySQL 8.4** : `localhost:3306`
 - **MinIO (S3)** : `http://localhost:9000` (Console : `http://localhost:9001`)
 - **MailHog** : `http://localhost:8025`
 
@@ -30,7 +30,7 @@ Cela démarre :
 
 ```bash
 npm install
-npx tsx scripts/local-pg.ts    # Serveur PostgreSQL local embarqué (PGlite socket)
+npx tsx scripts/local-mysql.ts  # Serveur MySQL 8.4 local embarqué (mysql-memory-server)
 npx prisma db push
 npx tsx prisma/seed.ts
 npm run dev
@@ -95,4 +95,4 @@ npx playwright test
 
 - **Passerelle de paiement simulée (SATIM / CIB / Dahabia)** : page dédiée `/payment/[txId]` sans collecte de carte bancaire, appelant un webhook idempotent (`POST /api/payments/webhook`).
 - **API R13 / BIB / ASJP** : implémentées en mocks structurés (`/api/bonus/r13-rooms` et `/api/events/[id]/post-event`) conformément au cahier des charges.
-- **Mode local sans Docker** : lorsqu'aucune instance PostgreSQL/MinIO/MailHog n'est lancée, `scripts/local-pg.ts` (PGlite TCP), le stockage local HMAC-signé et `/dev/emails` prennent le relais de manière transparente.
+- **Mode local sans Docker** : lorsqu'aucune instance MySQL/MinIO/MailHog n'est lancée, `scripts/local-mysql.ts` (MySQL 8.4 embarqué), le stockage local HMAC-signé et `/dev/emails` prennent le relais de manière transparente.

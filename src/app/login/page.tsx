@@ -85,10 +85,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-10 px-4">
+    <div className="min-h-screen bg-white flex flex-col justify-center py-10 px-4">
       <div className="max-w-5xl w-full mx-auto">
         <div className="mb-6">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-800 hover:underline">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-[#00843D] hover:underline">
             <ArrowLeft className="w-4 h-4" />
             Retour à l’accueil
           </Link>
@@ -96,9 +96,9 @@ export default function LoginPage() {
 
         <div className="grid lg:grid-cols-12 gap-6 items-start">
           {/* Form */}
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-[#00843D] shadow-sm p-6 sm:p-8">
             <div className="mb-6">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-800">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#C8252C]">
                 PUI – R6 Manifestations scientifiques
               </span>
               <h1 className="text-2xl font-bold text-slate-900 mt-1">
@@ -143,7 +143,7 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-800 font-medium"
+                className="mb-4 p-3 rounded-lg bg-[#FDF2F2] border border-[#C8252C]/40 text-sm text-[#C8252C] font-medium"
               >
                 {error}
               </div>
@@ -229,7 +229,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-xl bg-blue-800 hover:bg-blue-900 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#00843D] hover:bg-[#00662F] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 {mode === "login" ? <LogIn className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
                 {loading
@@ -242,9 +242,9 @@ export default function LoginPage() {
           </div>
 
           {/* Demo accounts quick access */}
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-[#C8252C] shadow-sm p-6">
             <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="w-5 h-5 text-blue-700" />
+              <Sparkles className="w-5 h-5 text-[#C8252C]" />
               <h2 className="text-lg font-bold text-slate-900">Comptes de démonstration</h2>
             </div>
             <p className="text-xs text-slate-600 mb-4">
@@ -258,10 +258,10 @@ export default function LoginPage() {
                   type="button"
                   disabled={loading}
                   onClick={() => quickLogin(acc.email)}
-                  className="text-left p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-colors cursor-pointer"
+                  className="text-left p-3 rounded-xl border border-slate-200 hover:border-[#00843D] hover:bg-[#EBF7F0]/50 transition-colors cursor-pointer"
                 >
                   <p className="text-xs font-bold text-slate-900">{acc.label}</p>
-                  <p className="text-[11px] font-mono text-blue-800 truncate">{acc.email}</p>
+                  <p className="text-[11px] font-mono text-[#00843D] truncate">{acc.email}</p>
                   <p className="text-[11px] text-slate-600 mt-0.5">{acc.desc}</p>
                 </button>
               ))}

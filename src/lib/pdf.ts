@@ -25,7 +25,7 @@ export async function generateSampleManuscriptPdf(params: {
     y: 780,
     size: 11,
     font: fontBold,
-    color: rgb(0.12, 0.25, 0.68),
+    color: rgb(0, 0.518, 0.239),
   });
 
   page.drawText(sanitizeAscii(params.title).slice(0, 85), {
@@ -88,13 +88,13 @@ export async function generateReceiptPdf(params: {
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
   const font = await doc.embedFont(StandardFonts.Helvetica);
 
-  page.drawRectangle({ x: 40, y: 740, width: 515, height: 65, color: rgb(0.11, 0.24, 0.62) });
+  page.drawRectangle({ x: 40, y: 740, width: 515, height: 65, color: rgb(0, 0.518, 0.239) });
   page.drawText("PUI - R6 MANIFESTATIONS SCIENTIFIQUES", {
     x: 56,
     y: 780,
     size: 11,
     font: fontBold,
-    color: rgb(0.85, 0.91, 1),
+    color: rgb(1, 1, 1),
   });
   page.drawText("RECU DE PAIEMENT OFFICIEL", {
     x: 56,
@@ -142,7 +142,8 @@ export async function generateBadgePdf(params: {
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
   const font = await doc.embedFont(StandardFonts.Helvetica);
 
-  page.drawRectangle({ x: 0, y: 470, width: 420, height: 125, color: rgb(0.11, 0.24, 0.62) });
+  page.drawRectangle({ x: 0, y: 470, width: 420, height: 125, color: rgb(0, 0.518, 0.239) });
+  page.drawRectangle({ x: 0, y: 464, width: 420, height: 6, color: rgb(0.784, 0.145, 0.173) });
   page.drawText("BADGE PARTICIPANT - PUI R6", {
     x: 28,
     y: 558,
@@ -180,13 +181,13 @@ export async function generateBadgePdf(params: {
     color: rgb(0.3, 0.36, 0.45),
   });
 
-  page.drawRectangle({ x: 28, y: 332, width: 170, height: 28, color: rgb(0.93, 0.96, 1) });
+  page.drawRectangle({ x: 28, y: 332, width: 170, height: 28, color: rgb(0.784, 0.145, 0.173) });
   page.drawText(sanitizeAscii(params.categoryLabel.toUpperCase()), {
     x: 38,
     y: 342,
     size: 10.5,
     font: fontBold,
-    color: rgb(0.11, 0.24, 0.62),
+    color: rgb(1, 1, 1),
   });
 
   const qrPng = await QRCode.toBuffer(params.qrTargetUrl, { width: 180, margin: 1 });
@@ -232,7 +233,7 @@ export async function generateCertificatePdf(params: {
     y: 24,
     width: 794,
     height: 547,
-    borderColor: rgb(0.11, 0.24, 0.62),
+    borderColor: rgb(0, 0.518, 0.239),
     borderWidth: 3,
   });
   page.drawRectangle({
@@ -240,8 +241,8 @@ export async function generateCertificatePdf(params: {
     y: 34,
     width: 774,
     height: 527,
-    borderColor: rgb(0.78, 0.65, 0.3),
-    borderWidth: 1,
+    borderColor: rgb(0.784, 0.145, 0.173),
+    borderWidth: 1.5,
   });
 
   page.drawText("REPUBLIQUE ALGERIENNE DEMOCRATIQUE ET POPULAIRE", {
@@ -256,7 +257,7 @@ export async function generateCertificatePdf(params: {
     y: 504,
     size: 11,
     font: fontBold,
-    color: rgb(0.11, 0.24, 0.62),
+    color: rgb(0.784, 0.145, 0.173),
   });
 
   page.drawText("ATTESTATION DE PARTICIPATION", {
@@ -280,7 +281,7 @@ export async function generateCertificatePdf(params: {
     y: 340,
     size: 24,
     font: fontBold,
-    color: rgb(0.11, 0.24, 0.62),
+    color: rgb(0, 0.518, 0.239),
   });
   page.drawText(sanitizeAscii(`Affiliation : ${params.affiliation}`), {
     x: 90,

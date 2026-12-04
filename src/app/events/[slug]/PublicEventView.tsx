@@ -166,11 +166,16 @@ export function PublicEventView({ event }: PublicEventProps) {
       : t.defaultSchedule;
 
   return (
-    <div dir={isRtl ? "rtl" : "ltr"} className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div dir={isRtl ? "rtl" : "ltr"} className="min-h-screen bg-white text-slate-900 flex flex-col">
+      <div className="h-1.5 w-full flex">
+        <div className="flex-1 bg-[#00843D]" />
+        <div className="flex-1 bg-white" />
+        <div className="flex-1 bg-[#C8252C]" />
+      </div>
       {/* Top Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-blue-800 hover:underline">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#00843D] hover:underline">
             <ArrowLeft className="w-4 h-4" />
             {t.back}
           </Link>
@@ -182,7 +187,7 @@ export function PublicEventView({ event }: PublicEventProps) {
               <button
                 type="button"
                 onClick={() => setLang("fr")}
-                className={`px-2 py-1 rounded-md cursor-pointer ${lang === "fr" ? "bg-white text-blue-900 shadow-sm" : "text-slate-600"}`}
+                className={`px-2 py-1 rounded-md cursor-pointer ${lang === "fr" ? "bg-[#00843D] text-white shadow-sm" : "text-slate-600"}`}
               >
                 FR
               </button>
@@ -190,7 +195,7 @@ export function PublicEventView({ event }: PublicEventProps) {
                 <button
                   type="button"
                   onClick={() => setLang("en")}
-                  className={`px-2 py-1 rounded-md cursor-pointer ${lang === "en" ? "bg-white text-blue-900 shadow-sm" : "text-slate-600"}`}
+                  className={`px-2 py-1 rounded-md cursor-pointer ${lang === "en" ? "bg-[#00843D] text-white shadow-sm" : "text-slate-600"}`}
                 >
                   EN
                 </button>
@@ -198,7 +203,7 @@ export function PublicEventView({ event }: PublicEventProps) {
               <button
                 type="button"
                 onClick={() => setLang("ar")}
-                className={`px-2 py-1 rounded-md cursor-pointer ${lang === "ar" ? "bg-white text-blue-900 shadow-sm" : "text-slate-600"}`}
+                className={`px-2 py-1 rounded-md cursor-pointer ${lang === "ar" ? "bg-[#00843D] text-white shadow-sm" : "text-slate-600"}`}
               >
                 AR
               </button>
@@ -208,7 +213,7 @@ export function PublicEventView({ event }: PublicEventProps) {
               href="/verify"
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#00843D]" />
               {t.verify}
             </Link>
           </div>
@@ -216,17 +221,17 @@ export function PublicEventView({ event }: PublicEventProps) {
       </header>
 
       {/* Hero Banner */}
-      <section className="bg-gradient-to-br from-blue-950 via-slate-900 to-blue-900 text-white py-10 sm:py-14 px-4">
+      <section className="bg-gradient-to-br from-[#00662F] via-[#00843D] to-[#C8252C] text-white py-10 sm:py-14 px-4">
         <div className="max-w-6xl mx-auto space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 border border-white/20">
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white text-[#C8252C]">
               PUI – R6 • {event.type.replace("_", " ")}
             </span>
             <span
               className={`px-3 py-1 rounded-full text-xs font-semibold border ${
                 event.callOpen
-                  ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
-                  : "bg-slate-500/20 text-slate-200 border-slate-400/40"
+                  ? "bg-white/20 text-white border-white/40"
+                  : "bg-slate-900/40 text-white border-white/20"
               }`}
             >
               {event.callOpen ? t.callOpenBadge : t.callClosedBadge}
@@ -237,14 +242,14 @@ export function PublicEventView({ event }: PublicEventProps) {
             {displayTitle}
           </h1>
 
-          <div className="flex flex-wrap gap-4 text-xs sm:text-sm text-slate-200 pt-1">
+          <div className="flex flex-wrap gap-4 text-xs sm:text-sm text-white/90 pt-1">
             <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="w-4 h-4 text-blue-300" />
+              <CalendarDays className="w-4 h-4 text-white" />
               {new Date(event.startDate).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")} –{" "}
               {new Date(event.endDate).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-blue-300" />
+              <MapPin className="w-4 h-4 text-white" />
               {event.venue}
             </span>
           </div>
@@ -253,7 +258,7 @@ export function PublicEventView({ event }: PublicEventProps) {
             {event.callOpen && (
               <Link
                 href={`/submissions/new?eventId=${event.id}`}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C8252C] hover:bg-[#A31B21] text-white font-semibold text-sm transition-colors shadow-sm"
               >
                 <FilePlus2 className="w-4 h-4" />
                 {t.submitPaper}
@@ -261,7 +266,7 @@ export function PublicEventView({ event }: PublicEventProps) {
             )}
             <Link
               href={`/register/${event.slug}`}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-semibold text-sm transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#00843D] hover:bg-slate-100 font-semibold text-sm transition-colors shadow-sm"
             >
               <UserCheck className="w-4 h-4" />
               {t.registerNow}
@@ -276,12 +281,12 @@ export function PublicEventView({ event }: PublicEventProps) {
           {/* Presentation */}
           <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-blue-800" />
+              <BookOpen className="w-5 h-5 text-[#00843D]" />
               {t.presentation}
             </h2>
             <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{displayObjectives}</p>
             {event.callGuidelines && (
-              <div className="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs sm:text-sm text-blue-950">
+              <div className="mt-4 p-3.5 rounded-xl bg-[#EBF7F0] border border-[#00843D]/30 text-xs sm:text-sm text-[#00662F]">
                 {event.callGuidelines}
               </div>
             )}
@@ -292,8 +297,8 @@ export function PublicEventView({ event }: PublicEventProps) {
             <h2 className="text-lg font-bold text-slate-900 mb-4">{t.themes}</h2>
             <div className="grid sm:grid-cols-2 gap-3">
               {event.themes.map((th, i) => (
-                <div key={th.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-bold text-blue-800">Track 0{i + 1}</span>
+                <div key={th.id} className="p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-[#00843D]">
+                  <span className="text-xs font-bold text-[#C8252C]">Track 0{i + 1}</span>
                   <h3 className="font-bold text-slate-900 text-sm mt-1">
                     {lang === "en" && th.titleEn
                       ? th.titleEn
@@ -310,7 +315,7 @@ export function PublicEventView({ event }: PublicEventProps) {
           {/* Scientific Committee */}
           <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <Users className="w-5 h-5 text-blue-800" />
+              <Users className="w-5 h-5 text-[#00843D]" />
               {t.committee}
             </h2>
             <div className="grid sm:grid-cols-2 gap-3">
@@ -321,11 +326,11 @@ export function PublicEventView({ event }: PublicEventProps) {
                     <p className="text-xs text-slate-600">{m.affiliation}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-900 text-[11px] font-semibold border border-blue-200">
+                    <span className="px-2 py-0.5 rounded bg-[#EBF7F0] text-[#00662F] text-[11px] font-semibold border border-[#00843D]/30">
                       {m.role === "PRESIDENT" ? t.president : t.evaluator}
                     </span>
                     {m.isExternal && (
-                      <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-900 text-[10px] font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-[#FDF2F2] text-[#C8252C] text-[10px] font-semibold border border-[#C8252C]/30">
                         {t.external}
                       </span>
                     )}
@@ -338,13 +343,13 @@ export function PublicEventView({ event }: PublicEventProps) {
           {/* Programme */}
           <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <Clock className="w-5 h-5 text-blue-800" />
+              <Clock className="w-5 h-5 text-[#00843D]" />
               {t.programme}
             </h2>
             <div className="space-y-3">
               {programmeItems.map((slot, idx) => (
                 <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="font-mono text-xs font-bold text-blue-900 shrink-0">{slot.time}</span>
+                  <span className="font-mono text-xs font-bold text-[#00662F] shrink-0">{slot.time}</span>
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{slot.title}</p>
                     {slot.speaker && <p className="text-xs text-slate-600">{slot.speaker}</p>}
@@ -389,7 +394,7 @@ export function PublicEventView({ event }: PublicEventProps) {
               {event.submissionDeadline && (
                 <div>
                   <p className="text-xs text-slate-500">{t.deadline}</p>
-                  <p className="font-semibold text-rose-700">
+                  <p className="font-semibold text-[#C8252C]">
                     {new Date(event.submissionDeadline).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")}
                   </p>
                 </div>
@@ -423,10 +428,10 @@ export function PublicEventView({ event }: PublicEventProps) {
                 <span className="font-bold text-slate-900">{event.feeStudent.toLocaleString("fr-FR")} DZD</span>
               </div>
             </div>
-            <Link
-              href={`/register/${event.slug}`}
-              className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold"
-            >
+              <Link
+                href={`/register/${event.slug}`}
+                className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white text-sm font-semibold"
+              >
               <UserCheck className="w-4 h-4" />
               {t.registerNow}
             </Link>

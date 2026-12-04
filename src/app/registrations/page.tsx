@@ -64,7 +64,7 @@ export default async function MyRegistrationsPage() {
                 <Link
                   key={ev.id}
                   href={`/register/${ev.slug}`}
-                  className="px-3.5 py-2 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold"
+                  className="px-3.5 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold"
                 >
                   S&apos;inscrire — {ev.title.slice(0, 35)}…
                 </Link>

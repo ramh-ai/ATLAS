@@ -64,7 +64,7 @@ export default async function MySubmissionsPage() {
           </p>
           <Link
             href="/submissions/new"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white text-sm font-semibold"
           >
             <FilePlus2 className="w-4 h-4" />
             Nouvelle soumission
@@ -76,7 +76,7 @@ export default async function MySubmissionsPage() {
             <p className="text-slate-700 font-medium">Aucune communication déposée pour l&apos;instant.</p>
             <Link
               href="/submissions/new"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-800 text-white text-xs font-semibold"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold"
             >
               Déposer une communication
             </Link>
@@ -125,7 +125,7 @@ export default async function MySubmissionsPage() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded bg-slate-900 text-white font-mono text-xs font-bold">
+                        <span className="px-2.5 py-0.5 rounded bg-[#00843D] text-white font-mono text-xs font-bold">
                           {sub.number}
                         </span>
                         <StatusBadge status={sub.status} />
@@ -150,7 +150,7 @@ export default async function MySubmissionsPage() {
                       {sub.status === "MINOR_REVISION" && sub.event.callOpen && (
                         <Link
                           href={`/submissions/new?eventId=${sub.eventId}&parentSubmissionId=${sub.id}`}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-700 hover:bg-[#C8252C] text-white text-xs font-semibold"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
                           Déposer version révisée (CO08)
@@ -172,7 +172,7 @@ export default async function MySubmissionsPage() {
                           <div key={rev.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
                             <div className="flex items-center justify-between">
                               <span className="font-bold text-slate-900">{rev.evaluatorLabel}</span>
-                              <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-bold">
+                              <span className="px-2 py-0.5 rounded bg-blue-100 text-[#00662F] font-bold">
                                 {rev.overallScore} / 20
                               </span>
                             </div>

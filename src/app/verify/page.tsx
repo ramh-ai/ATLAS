@@ -18,13 +18,13 @@ export default function VerifyLookupPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
       <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-8 space-y-5">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800 hover:underline">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00843D] hover:underline">
           <ArrowLeft className="w-3.5 h-3.5" />
           Accueil plateforme
         </Link>
 
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-emerald-100 text-[#00662F] flex items-center justify-center">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
@@ -49,7 +49,7 @@ export default function VerifyLookupPage() {
           />
           <button
             type="submit"
-            className="w-full py-2.5 px-4 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
           >
             <Search className="w-4 h-4" />
             Vérifier l&apos;authenticité

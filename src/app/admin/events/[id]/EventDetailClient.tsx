@@ -325,7 +325,7 @@ export function EventDetailClient({
             <>
               <Link
                 href={`/events/${event.slug}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold"
               >
                 Voir page publique (EV04)
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export function EventDetailClient({
               type="button"
               disabled={loading}
               onClick={handleResubmit}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               Soumettre pour validation N2
@@ -356,7 +356,7 @@ export function EventDetailClient({
 
           <Link
             href={`/admin/events/${event.id}/submissions`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]"
           >
             <FileText className="w-3.5 h-3.5" />
             Communications ({event._count.submissions})
@@ -372,7 +372,7 @@ export function EventDetailClient({
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 font-medium">
+        <div role="alert" className="p-3.5 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/40 text-sm text-[#C8252C] font-medium">
           {error}
         </div>
       )}
@@ -384,7 +384,7 @@ export function EventDetailClient({
 
       {/* Refusal banner if returned to organizer */}
       {(event.status === "N2_REFUSED" || event.status === "N3_REFUSED") && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-300 text-sm text-rose-950">
+        <div className="p-4 rounded-xl bg-[#FDF2F2] border border-[#C8252C] text-sm text-[#A31B21]">
           <p className="font-bold">Dossier renvoyé à l&apos;organisateur ({event.status})</p>
           <p className="mt-1">
             Motif : <strong>{event.validations[event.validations.length - 1]?.opinion}</strong>
@@ -397,9 +397,9 @@ export function EventDetailClient({
 
       {/* N2 / N3 Validation Panel */}
       {(canValidateN2 || canValidateN3) && (
-        <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-5 space-y-4">
+        <div className="bg-[#EBF7F0] border border-[#00843D]/30 rounded-xl p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-blue-800" />
+            <Sparkles className="w-5 h-5 text-[#00843D]" />
             <h2 className="text-base font-bold text-slate-900">
               {canValidateN2 ? "Décision Doyen (Validation N2)" : "Décision Rectorat (Validation finale N3)"}
             </h2>
@@ -461,7 +461,7 @@ export function EventDetailClient({
               type="button"
               disabled={loading}
               onClick={() => handleValidate(canValidateN2 ? "N2" : "N3", "APPROVED")}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white text-sm font-semibold cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               {canValidateN2 ? "Valider (N2 → N3)" : "Valider & Publier la page (N3)"}
@@ -470,7 +470,7 @@ export function EventDetailClient({
               type="button"
               disabled={loading}
               onClick={() => handleValidate(canValidateN2 ? "N2" : "N3", "REFUSED")}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-semibold cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C8252C] hover:bg-[#A31B21] text-white text-sm font-semibold cursor-pointer"
             >
               <XCircle className="w-4 h-4" />
               Refuser et renvoyer à l&apos;organisateur
@@ -531,7 +531,7 @@ export function EventDetailClient({
               />
               <button
                 type="submit"
-                className="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                className="px-3 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold cursor-pointer"
               >
                 Ajouter
               </button>
@@ -583,15 +583,15 @@ export function EventDetailClient({
                   </td>
                   <td className="py-2.5 pr-3">
                     {m.inviteAcceptedAt ? (
-                      <span className="text-emerald-700 font-semibold">Acceptée</span>
+                      <span className="text-[#00843D] font-semibold">Acceptée</span>
                     ) : (
-                      <span className="text-amber-700 font-semibold">En attente</span>
+                      <span className="text-[#C8252C] font-semibold">En attente</span>
                     )}
                   </td>
                   <td className="py-2.5 pr-3">
                     <Link
                       href={`/invite/${m.inviteToken}`}
-                      className="inline-flex items-center gap-1 text-blue-700 font-mono hover:underline"
+                      className="inline-flex items-center gap-1 text-[#00843D] font-mono hover:underline"
                     >
                       <Copy className="w-3 h-3" />
                       /invite/{m.inviteToken.slice(0, 10)}…
@@ -602,7 +602,7 @@ export function EventDetailClient({
                       <button
                         type="button"
                         onClick={() => handleRemoveMember(m.id)}
-                        className="p-1.5 text-rose-700 hover:bg-rose-50 rounded cursor-pointer"
+                        className="p-1.5 text-[#C8252C] hover:bg-rose-50 rounded cursor-pointer"
                         aria-label="Retirer du comité"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -675,7 +675,7 @@ export function EventDetailClient({
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 Inviter au comité
@@ -717,14 +717,14 @@ export function EventDetailClient({
                   type="button"
                   disabled={loading}
                   onClick={() => runBonusAction("assign_room", { roomCode: selectedRoom })}
-                  className="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                  className="px-3 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold cursor-pointer"
                 >
                   Réserver salle
                 </button>
               </>
             )}
             {event.roomCode && (
-              <span className="px-2.5 py-1 rounded bg-blue-50 text-blue-900 text-xs font-mono font-semibold">
+              <span className="px-2.5 py-1 rounded bg-[#EBF7F0] text-[#00662F] text-xs font-mono font-semibold">
                 Salle R13 : {event.roomCode}
               </span>
             )}
@@ -735,7 +735,7 @@ export function EventDetailClient({
               type="button"
               disabled={loading}
               onClick={() => runBonusAction("build_programme")}
-              className="px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold cursor-pointer"
+              className="px-3 py-2 rounded-lg bg-[#C8252C] hover:bg-[#A31B21] text-white text-xs font-semibold cursor-pointer"
             >
               Construire programme auto (EV06)
             </button>
@@ -743,7 +743,7 @@ export function EventDetailClient({
               type="button"
               disabled={loading}
               onClick={() => runBonusAction("generate_proceedings")}
-              className="px-3 py-2 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
+              className="px-3 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
             >
               Générer Actes PDF (PO-01)
             </button>
@@ -767,7 +767,7 @@ export function EventDetailClient({
               type="button"
               disabled={loading}
               onClick={() => runBonusAction("generate_final_report")}
-              className="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+              className="px-3 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
             >
               Rapport final PDF (PO-04)
             </button>
@@ -782,7 +782,7 @@ export function EventDetailClient({
           {auditLogs.map((log) => (
             <li key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-slate-100">
               <span>
-                <strong className="font-mono text-blue-900">{log.action}</strong> —{" "}
+                <strong className="font-mono text-[#00662F]">{log.action}</strong> —{" "}
                 {log.actor ? `${log.actor.name} (${log.actor.globalRole})` : "Système"}
               </span>
               <span className="font-mono text-slate-500">

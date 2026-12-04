@@ -13,13 +13,13 @@ export async function notifyUserAndEmail(input: SendNotificationInput) {
   let emailSentAt: Date | null = null;
 
   const html = `
-    <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 10px;">
-      <div style="font-size: 12px; font-weight: 700; color: #1e40af; letter-spacing: 0.05em; text-transform: uppercase;">PUI – R6 Manifestations scientifiques</div>
+    <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #00843d; border-radius: 10px;">
+      <div style="font-size: 12px; font-weight: 700; color: #c8252c; letter-spacing: 0.05em; text-transform: uppercase;">PUI – R6 Manifestations scientifiques</div>
       <h2 style="color: #0f172a; margin-top: 8px;">${input.title}</h2>
       <p style="color: #334155; line-height: 1.6;">${input.message}</p>
       ${
         input.link
-          ? `<p style="margin-top: 20px;"><a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}${input.link}" style="display: inline-block; background: #1e40af; color: #ffffff; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600;">Accéder à la plateforme</a></p>`
+          ? `<p style="margin-top: 20px;"><a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}${input.link}" style="display: inline-block; background: #00843d; color: #ffffff; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600;">Accéder à la plateforme</a></p>`
           : ""
       }
       <hr style="margin-top: 24px; border: none; border-top: 1px solid #e2e8f0;" />

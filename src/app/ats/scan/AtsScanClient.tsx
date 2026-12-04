@@ -146,14 +146,14 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <QrCode className="w-5 h-5 text-blue-800" />
+              <QrCode className="w-5 h-5 text-[#00843D]" />
               Scanner un badge QR
             </h2>
             {!cameraActive ? (
               <button
                 type="button"
                 onClick={startCamera}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00843D] text-white text-xs font-semibold cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" />
                 Activer caméra
@@ -162,7 +162,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
               <button
                 type="button"
                 onClick={stopCamera}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#C8252C] text-white text-xs font-semibold cursor-pointer"
               >
                 <StopCircle className="w-3.5 h-3.5" />
                 Arrêter
@@ -175,7 +175,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
               <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
             </div>
           )}
-          {cameraError && <p className="text-xs text-amber-800 bg-amber-50 p-2.5 rounded-lg">{cameraError}</p>}
+          {cameraError && <p className="text-xs text-[#C8252C] bg-amber-50 p-2.5 rounded-lg">{cameraError}</p>}
 
           <form
             onSubmit={(e) => {
@@ -198,7 +198,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2.5 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
               >
                 Valider
               </button>
@@ -211,14 +211,14 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
               className={`p-4 rounded-xl border text-xs space-y-1 ${
                 scanResult.valid
                   ? "bg-emerald-50 border-emerald-300 text-emerald-950"
-                  : "bg-rose-50 border-rose-300 text-rose-950"
+                  : "bg-rose-50 border-rose-300 text-[#A31B21]"
               }`}
             >
               <div className="flex items-center gap-2 font-bold">
                 {scanResult.valid ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#00843D] shrink-0" />
                 ) : (
-                  <XCircle className="w-4 h-4 text-rose-700 shrink-0" />
+                  <XCircle className="w-4 h-4 text-[#C8252C] shrink-0" />
                 )}
                 <span>{scanResult.valid ? "Badge valide & Payé" : "Refusé"}</span>
               </div>
@@ -256,7 +256,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {reg.checkedInAt ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-semibold">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#EBF7F0] text-[#00662F] text-xs font-semibold">
                         Présent
                       </span>
                     ) : badge ? (
@@ -264,7 +264,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
                         type="button"
                         disabled={loading}
                         onClick={() => verifyBadge(badge.verificationCode)}
-                        className="px-3 py-1.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
                       >
                         Scanner / Pointer
                       </button>
@@ -279,7 +279,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
                         type="button"
                         disabled={loading}
                         onClick={() => issueCertificate(reg.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
                       >
                         <Award className="w-3.5 h-3.5" />
                         Délivrer attestation

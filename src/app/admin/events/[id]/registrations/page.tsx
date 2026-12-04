@@ -59,11 +59,11 @@ export default async function AdminEventRegistrationsPage({
           </div>
           <div className="bg-white p-4 rounded-xl border border-slate-200">
             <p className="text-xs font-semibold text-slate-500 uppercase">Paiements validés</p>
-            <p className="text-2xl font-extrabold text-emerald-700 mt-1">{paidCount}</p>
+            <p className="text-2xl font-extrabold text-[#00843D] mt-1">{paidCount}</p>
           </div>
           <div className="bg-white p-4 rounded-xl border border-slate-200">
             <p className="text-xs font-semibold text-slate-500 uppercase">Présents (scan ATS)</p>
-            <p className="text-2xl font-extrabold text-blue-800 mt-1">{checkedInCount}</p>
+            <p className="text-2xl font-extrabold text-[#00843D] mt-1">{checkedInCount}</p>
           </div>
           <div className="bg-white p-4 rounded-xl border border-slate-200">
             <p className="text-xs font-semibold text-slate-500 uppercase">Recettes encaissées</p>
@@ -76,7 +76,7 @@ export default async function AdminEventRegistrationsPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/admin/events/${event.id}`}
-            className="text-xs font-semibold text-blue-800 hover:underline"
+            className="text-xs font-semibold text-[#00843D] hover:underline"
           >
             ← Retour à la fiche manifestation
           </Link>
@@ -91,7 +91,7 @@ export default async function AdminEventRegistrationsPage({
             {["A3", "A2", "N4"].includes(user.globalRole) && (
               <Link
                 href="/ats/scan"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-800 text-white text-xs font-semibold hover:bg-blue-900"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00843D] text-white text-xs font-semibold hover:bg-[#00662F]"
               >
                 <QrCode className="w-3.5 h-3.5" />
                 Ouvrir le scanner ATS
@@ -132,7 +132,7 @@ export default async function AdminEventRegistrationsPage({
                     </td>
                     <td className="py-3 px-4">
                       {reg.checkedInAt ? (
-                        <span className="text-emerald-700 font-semibold">
+                        <span className="text-[#00843D] font-semibold">
                           Présent ({new Date(reg.checkedInAt).toLocaleTimeString("fr-FR")})
                         </span>
                       ) : (

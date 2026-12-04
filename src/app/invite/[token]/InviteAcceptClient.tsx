@@ -41,11 +41,11 @@ export function InviteAcceptClient(props: {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <div className="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-8 space-y-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-blue-100 text-[#00843D] flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase text-blue-800">Comité Scientifique • EV03</p>
+            <p className="text-xs font-bold uppercase text-[#00843D]">Comité Scientifique • EV03</p>
             <h1 className="text-xl font-bold text-slate-900">Invitation membre externe</h1>
           </div>
         </div>
@@ -58,13 +58,13 @@ export function InviteAcceptClient(props: {
           <p className="text-slate-700 pt-1">
             Invité(e) : <strong>{props.memberName}</strong> ({props.memberAffiliation})
           </p>
-          <p className="text-xs font-semibold text-blue-800">
+          <p className="text-xs font-semibold text-[#00843D]">
             Rôle assigné : {props.role === "PRESIDENT" ? "Président(e) du comité" : "Évaluateur(rice)"}
           </p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-800">
+          <div className="p-3 rounded-lg bg-[#FDF2F2] border border-[#C8252C]/40 text-sm text-[#C8252C]">
             {error}
           </div>
         )}
@@ -73,7 +73,7 @@ export function InviteAcceptClient(props: {
           type="button"
           disabled={loading}
           onClick={acceptInvite}
-          className="w-full py-3 px-4 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full py-3 px-4 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
         >
           {loading ? "Activation de l'accès..." : "Accepter et accéder à mon espace évaluateur"}
           <ArrowRight className="w-4 h-4" />

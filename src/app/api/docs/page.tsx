@@ -45,7 +45,7 @@ export default function SwaggerDocsPage() {
     <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-800 hover:underline">
+          <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00843D] hover:underline">
             <ArrowLeft className="w-4 h-4" />
             Retour au tableau de bord
           </Link>
@@ -53,7 +53,7 @@ export default function SwaggerDocsPage() {
             href="/api/openapi.json"
             target="_blank"
             rel="noreferrer"
-            className="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-mono font-semibold"
+            className="px-3.5 py-2 rounded-lg bg-[#00843D] text-white text-xs font-mono font-semibold"
           >
             Télécharger /api/openapi.json
           </a>
@@ -61,7 +61,7 @@ export default function SwaggerDocsPage() {
 
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <div className="flex items-center gap-3">
-            <BookOpen className="w-6 h-6 text-blue-800" />
+            <BookOpen className="w-6 h-6 text-[#00843D]" />
             <div>
               <h1 className="text-2xl font-bold text-slate-900">
                 {spec?.info.title || "OpenAPI / Swagger — PUI R6"}
@@ -90,8 +90,8 @@ export default function SwaggerDocsPage() {
                       <span
                         className={`px-2 py-0.5 rounded text-xs font-mono font-bold uppercase ${
                           method === "get"
-                            ? "bg-emerald-100 text-emerald-900"
-                            : "bg-blue-100 text-blue-900"
+                            ? "bg-[#EBF7F0] text-[#00662F]"
+                            : "bg-blue-100 text-[#00662F]"
                         }`}
                       >
                         {method}

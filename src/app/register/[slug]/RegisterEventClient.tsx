@@ -104,7 +104,7 @@ export function RegisterEventClient({
         <div className="flex items-center justify-between">
           <Link
             href={`/events/${event.slug}`}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-800 hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00843D] hover:underline"
           >
             <ArrowLeft className="w-4 h-4" />
             Retour à la page de l&apos;événement
@@ -116,7 +116,7 @@ export function RegisterEventClient({
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-800">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#00843D]">
               Inscription &amp; Paiement • IN01 / IN02
             </span>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">{event.title}</h1>
@@ -127,7 +127,7 @@ export function RegisterEventClient({
           </div>
 
           {error && (
-            <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 font-medium">
+            <div role="alert" className="p-3.5 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/40 text-sm text-[#C8252C] font-medium">
               {error}
             </div>
           )}
@@ -192,12 +192,12 @@ export function RegisterEventClient({
                     onClick={() => setCategory(opt.key)}
                     className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
                       category === opt.key
-                        ? "border-blue-700 bg-blue-50 ring-1 ring-blue-700"
+                        ? "border-[#00843D] bg-[#EBF7F0] ring-1 ring-[#00843D]"
                         : "border-slate-200 hover:bg-slate-50"
                     }`}
                   >
                     <p className="text-xs font-bold text-slate-900">{opt.label}</p>
-                    <p className="text-lg font-extrabold text-blue-900 mt-1">
+                    <p className="text-lg font-extrabold text-[#00662F] mt-1">
                       {opt.fee.toLocaleString("fr-FR")} DZD
                     </p>
                   </button>
@@ -209,7 +209,7 @@ export function RegisterEventClient({
             {event.accommodationQuota > 0 && (
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <Building2 className="w-4 h-4 text-blue-800 shrink-0" />
+                  <Building2 className="w-4 h-4 text-[#00843D] shrink-0" />
                   <div>
                     <p className="text-xs font-bold text-slate-900">
                       Hébergement en résidence universitaire (IN07)
@@ -242,7 +242,7 @@ export function RegisterEventClient({
                     onClick={() => setGateway(gw)}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-bold cursor-pointer ${
                       gateway === gw
-                        ? "border-slate-900 bg-slate-900 text-white"
+                        ? "border-slate-900 bg-[#00843D] text-white"
                         : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
                     }`}
                   >
@@ -251,7 +251,7 @@ export function RegisterEventClient({
                 ))}
               </div>
               <p className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#00843D]" />
                 Aucune donnée de carte bancaire n&apos;est collectée ni stockée.
               </p>
             </div>
@@ -259,7 +259,7 @@ export function RegisterEventClient({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <CreditCard className="w-4 h-4" />
               {loading

@@ -15,12 +15,12 @@ export default async function DevEmailsPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-800 hover:underline mb-2">
+            <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00843D] hover:underline mb-2">
               <ArrowLeft className="w-4 h-4" />
               Retour au tableau de bord
             </Link>
             <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-              <Mail className="w-6 h-6 text-blue-800" />
+              <Mail className="w-6 h-6 text-[#00843D]" />
               Boîte e-mails sortants (MailHog / Dev)
             </h1>
             <p className="text-sm text-slate-600">

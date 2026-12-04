@@ -126,7 +126,7 @@ export function PresidentDashboardClient({
               type="button"
               disabled={loading}
               onClick={autoAssign}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
             >
               <Shuffle className="w-3.5 h-3.5" />
               Auto-affecter les évaluateurs (CO03)
@@ -135,7 +135,7 @@ export function PresidentDashboardClient({
               type="button"
               disabled={loading}
               onClick={remindLate}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-700 hover:bg-[#C8252C] text-white text-xs font-semibold cursor-pointer"
             >
               <BellRing className="w-3.5 h-3.5" />
               Relancer les retardataires (CO06)
@@ -145,7 +145,7 @@ export function PresidentDashboardClient({
       )}
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 font-medium">
+        <div className="p-3.5 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/40 text-sm text-[#C8252C] font-medium">
           {error}
         </div>
       )}
@@ -179,7 +179,7 @@ export function PresidentDashboardClient({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-xs font-bold">
+                      <span className="px-2 py-0.5 rounded bg-[#00843D] text-white font-mono text-xs font-bold">
                         {sub.number}
                       </span>
                       <StatusBadge status={sub.status} />
@@ -192,7 +192,7 @@ export function PresidentDashboardClient({
                     <p className="text-xs text-slate-500">
                       Avancement : {scores.length}/{sub.assignments.length} éval.
                     </p>
-                    <p className="text-lg font-extrabold text-blue-900">
+                    <p className="text-lg font-extrabold text-[#00662F]">
                       Moyenne : {avg} {avg !== "—" && "/ 20"}
                     </p>
                   </div>
@@ -210,9 +210,9 @@ export function PresidentDashboardClient({
                             {a.reviewerMember.name} ({a.reviewerMember.affiliation})
                           </span>
                           {a.review ? (
-                            <span className="text-emerald-800">{a.review.overallScore}/20</span>
+                            <span className="text-[#00662F]">{a.review.overallScore}/20</span>
                           ) : (
-                            <span className="text-amber-700">En attente</span>
+                            <span className="text-[#C8252C]">En attente</span>
                           )}
                         </div>
                         {a.review && (
@@ -238,7 +238,7 @@ export function PresidentDashboardClient({
                       type="button"
                       disabled={loading}
                       onClick={() => makeDecision(sub.id, "ACCEPTED")}
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5" />
                       Accepter
@@ -247,7 +247,7 @@ export function PresidentDashboardClient({
                       type="button"
                       disabled={loading}
                       onClick={() => makeDecision(sub.id, "MINOR_REVISION")}
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-700 hover:bg-[#C8252C] text-white text-xs font-semibold cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       Révision mineure
@@ -256,7 +256,7 @@ export function PresidentDashboardClient({
                       type="button"
                       disabled={loading}
                       onClick={() => makeDecision(sub.id, "REJECTED")}
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#C8252C] hover:bg-[#A31B21] text-white text-xs font-semibold cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                       Rejeter

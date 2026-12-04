@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -95,10 +95,10 @@ enum DocumentType {
 
 model User {
   id           String     @id @default(cuid())
-  email        String     @unique
-  passwordHash String
-  name         String
-  affiliation  String
+  email        String     @unique @db.VarChar(191)
+  passwordHash String     @db.VarChar(255)
+  name         String     @db.VarChar(191)
+  affiliation  String     @db.VarChar(191)
   globalRole   GlobalRole @default(A1)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
@@ -116,35 +116,35 @@ model User {
 
 model Event {
   id                     String      @id @default(cuid())
-  slug                   String      @unique
-  title                  String
-  titleEn                String?
-  titleAr                String?
+  slug                   String      @unique @db.VarChar(191)
+  title                  String      @db.VarChar(255)
+  titleEn                String?     @db.VarChar(255)
+  titleAr                String?     @db.VarChar(255)
   type                   EventType
   status                 EventStatus @default(DRAFT)
   startDate              DateTime
   endDate                DateTime
   submissionDeadline     DateTime?
-  venue                  String
-  roomCode               String?     // Bonus EV05 R13 room code
-  objectives             String
-  objectivesEn           String?
+  venue                  String      @db.VarChar(255)
+  roomCode               String?     @db.VarChar(100)
+  objectives             String      @db.Text
+  objectivesEn           String?     @db.Text
   estimatedBudget        Float       @default(0)
   allocatedBudget        Float?
-  budgetCode             String?
-  resourcesAllocated     String?
+  budgetCode             String?     @db.VarChar(100)
+  resourcesAllocated     String?     @db.Text
   reviewersPerSubmission Int         @default(2)
   callOpen               Boolean     @default(false)
-  callGuidelines         String?
+  callGuidelines         String?     @db.Text
   feePresenter           Float       @default(5000)
   feeListener            Float       @default(2500)
   feeStudent             Float       @default(1000)
-  accommodationQuota     Int         @default(0) // Bonus IN07
-  programmeJson          Json?       // Bonus EV06
-  bibArchivedAt          DateTime?   // Bonus PO-02
-  bibArchiveRef          String?
-  asjpIndexedAt          DateTime?   // Bonus PO-03
-  asjpIndexRef           String?
+  accommodationQuota     Int         @default(0)
+  programmeJson          Json?
+  bibArchivedAt          DateTime?
+  bibArchiveRef          String?     @db.VarChar(191)
+  asjpIndexedAt          DateTime?
+  asjpIndexRef           String?     @db.VarChar(191)
   submittedAt            DateTime?
   publishedAt            DateTime?
   createdAt              DateTime    @default(now())
@@ -167,9 +167,9 @@ model Validation {
   event              Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
   level              ValidationLevel
   decision           ValidationDecision
-  opinion            String
-  allocatedResources String?
-  budgetCode         String?
+  opinion            String             @db.Text
+  allocatedResources String?            @db.Text
+  budgetCode         String?            @db.VarChar(100)
   authorId           String
   author             User               @relation(fields: [authorId], references: [id])
   createdAt          DateTime           @default(now())
@@ -179,10 +179,10 @@ model Theme {
   id          String  @id @default(cuid())
   eventId     String
   event       Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  title       String
-  titleEn     String?
-  titleAr     String?
-  description String?
+  title       String  @db.VarChar(255)
+  titleEn     String? @db.VarChar(255)
+  titleAr     String? @db.VarChar(255)
+  description String? @db.Text
   sortOrder   Int     @default(0)
 
   submissions Submission[]
@@ -194,12 +194,12 @@ model CommitteeMember {
   event            Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
   userId           String?
   user             User?         @relation(fields: [userId], references: [id])
-  email            String
-  name             String
-  affiliation      String
+  email            String        @db.VarChar(191)
+  name             String        @db.VarChar(191)
+  affiliation      String        @db.VarChar(191)
   isExternal       Boolean       @default(false)
   role             CommitteeRole @default(EVALUATOR)
-  inviteToken      String        @unique @default(cuid())
+  inviteToken      String        @unique @default(cuid()) @db.VarChar(191)
   invitedAt        DateTime      @default(now())
   inviteAcceptedAt DateTime?
 
@@ -215,24 +215,24 @@ model Submission {
   event              Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
   themeId            String
   theme              Theme            @relation(fields: [themeId], references: [id])
-  number             String           @unique
-  title              String
-  abstract           String
-  keywords           String
-  authorsJson        Json             // [{ name, email, affiliation, isCorresponding }]
+  number             String           @unique @db.VarChar(100)
+  title              String           @db.VarChar(255)
+  abstract           String           @db.Text
+  keywords           String           @db.Text
+  authorsJson        Json
   submittingUserId   String
   submittingUser     User             @relation("SubmissionAuthor", fields: [submittingUserId], references: [id])
-  fileKey            String
-  fileName           String
+  fileKey            String           @db.VarChar(255)
+  fileName           String           @db.VarChar(255)
   version            Int              @default(1)
   parentSubmissionId String?
-  parentSubmission   Submission?      @relation("SubmissionRevisions", fields: [parentSubmissionId], references: [id])
+  parentSubmission   Submission?      @relation("SubmissionRevisions", fields: [parentSubmissionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   revisions          Submission[]     @relation("SubmissionRevisions")
   status             SubmissionStatus @default(SUBMITTED)
   decisionAt         DateTime?
   decisionById       String?
   decisionBy         User?            @relation("SubmissionDecider", fields: [decisionById], references: [id])
-  decisionComment    String?
+  decisionComment    String?          @db.Text
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
@@ -264,10 +264,10 @@ model Review {
   submission          Submission       @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   reviewerMemberId    String
   reviewerMember      CommitteeMember  @relation(fields: [reviewerMemberId], references: [id], onDelete: Cascade)
-  criteriaScoresJson  Json             // { originality: number, methodology: number, relevance: number, clarity: number }
+  criteriaScoresJson  Json
   overallScore        Float
-  authorComment       String
-  confidentialComment String?
+  authorComment       String           @db.Text
+  confidentialComment String?          @db.Text
   submittedAt         DateTime         @default(now())
 }
 
@@ -277,20 +277,20 @@ model Registration {
   event                  Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
   userId                 String?
   user                   User?                @relation("RegistrationUser", fields: [userId], references: [id])
-  fullName               String
-  email                  String
-  affiliation            String
+  fullName               String               @db.VarChar(191)
+  email                  String               @db.VarChar(191)
+  affiliation            String               @db.VarChar(191)
   category               RegistrationCategory
   feeAmount              Float
   paymentStatus          PaymentStatus        @default(PENDING)
-  transactionRef         String?
-  idempotencyKey         String               @unique
+  transactionRef         String?              @db.VarChar(191)
+  idempotencyKey         String               @unique @db.VarChar(191)
   paidAt                 DateTime?
   checkedInAt            DateTime?
   checkedInById          String?
   checkedInBy            User?                @relation("RegistrationChecker", fields: [checkedInById], references: [id])
-  accommodationRequested Boolean              @default(false) // Bonus IN07
-  accommodationRoom      String?
+  accommodationRequested Boolean              @default(false)
+  accommodationRoom      String?              @db.VarChar(100)
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
 
@@ -307,36 +307,36 @@ model PaymentTransaction {
   gateway            PaymentGateway
   amount             Float
   status             TransactionStatus @default(INITIATED)
-  externalRef        String?
-  idempotencyKey     String            @unique
+  externalRef        String?           @db.VarChar(191)
+  idempotencyKey     String            @unique @db.VarChar(191)
   webhookPayloadJson Json?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 }
 
 model GeneratedDocument {
-  id               String       @id @default(cuid())
+  id               String        @id @default(cuid())
   eventId          String
-  event            Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event            Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
   type             DocumentType
-  targetName       String
-  targetEmail      String?
-  verificationCode String       @unique
-  fileKey          String
+  targetName       String        @db.VarChar(191)
+  targetEmail      String?       @db.VarChar(191)
+  verificationCode String        @unique @db.VarChar(191)
+  fileKey          String        @db.VarChar(255)
   registrationId   String?
   registration     Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
   submissionId     String?
-  submission       Submission?  @relation(fields: [submissionId], references: [id], onDelete: SetNull)
-  createdAt        DateTime     @default(now())
+  submission       Submission?   @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now())
 }
 
 model AuditLog {
   id           String   @id @default(cuid())
   actorId      String?
   actor        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
-  action       String
-  entityType   String
-  entityId     String
+  action       String   @db.VarChar(191)
+  entityType   String   @db.VarChar(100)
+  entityId     String   @db.VarChar(191)
   metadataJson Json?
   createdAt    DateTime @default(now())
 }
@@ -345,10 +345,10 @@ model Notification {
   id          String    @id @default(cuid())
   userId      String?
   user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  email       String
-  title       String
-  message     String
-  link        String?
+  email       String    @db.VarChar(191)
+  title       String    @db.VarChar(255)
+  message     String    @db.Text
+  link        String?   @db.VarChar(255)
   readAt      DateTime?
   emailSentAt DateTime?
   createdAt   DateTime  @default(now())
@@ -356,9 +356,9 @@ model Notification {
 
 model DevEmail {
   id        String   @id @default(cuid())
-  to        String
-  subject   String
-  html      String
-  text      String
+  to        String   @db.VarChar(191)
+  subject   String   @db.VarChar(255)
+  html      String   @db.LongText
+  text      String   @db.Text
   createdAt DateTime @default(now())
 }

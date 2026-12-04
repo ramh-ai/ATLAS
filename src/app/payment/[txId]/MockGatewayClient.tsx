@@ -94,16 +94,16 @@ export function MockGatewayClient({
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-white flex items-center justify-center p-4">
       <div className="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
-        <div className="bg-slate-900 text-white px-6 py-5 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-[#00843D] to-[#C8252C] text-white px-6 py-5 flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-blue-300">
+            <p className="text-xs font-bold uppercase tracking-wider text-white/90">
               Passerelle Simulée • {transaction.gateway}
             </p>
             <h1 className="text-lg font-bold mt-0.5">Terminal de paiement sécurisé</h1>
           </div>
-          <span className="px-3 py-1 rounded-lg bg-white/10 font-mono text-sm font-bold">
+          <span className="px-3 py-1 rounded-lg bg-white text-[#00843D] font-mono text-sm font-bold">
             {transaction.amount.toLocaleString("fr-FR")} DZD
           </span>
         </div>
@@ -130,7 +130,7 @@ export function MockGatewayClient({
           </div>
 
           <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-[#00843D] shrink-0" />
             <span>
               Mode simulation hackathon : aucune donnée de carte bancaire n&apos;est saisie ou stockée.
             </span>
@@ -142,7 +142,7 @@ export function MockGatewayClient({
               className={`p-3.5 rounded-xl border text-xs font-medium ${
                 outcome === "SUCCEEDED"
                   ? "bg-emerald-50 border-emerald-300 text-emerald-950"
-                  : "bg-amber-50 border-amber-300 text-amber-950"
+                  : "bg-amber-50 border-amber-300 text-[#A31B21]"
               }`}
             >
               {message}
@@ -153,7 +153,7 @@ export function MockGatewayClient({
             <div className="space-y-2.5">
               <Link
                 href="/registrations"
-                className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 Accéder à mon reçu PDF et mon badge QR
@@ -171,7 +171,7 @@ export function MockGatewayClient({
                 type="button"
                 disabled={loading}
                 onClick={retryPayment}
-                className="w-full py-3 px-4 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-4 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 Réessayer le paiement (sans doublon)
@@ -189,7 +189,7 @@ export function MockGatewayClient({
                 type="button"
                 disabled={loading}
                 onClick={() => simulateWebhook("SUCCEEDED")}
-                className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-4 rounded-xl bg-[#00843D] hover:bg-[#00662F] text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 Simuler Paiement Réussi
@@ -198,7 +198,7 @@ export function MockGatewayClient({
                 type="button"
                 disabled={loading}
                 onClick={() => simulateWebhook("FAILED")}
-                className="w-full py-2.5 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#C8252C] hover:bg-[#A31B21] text-white font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <XCircle className="w-4 h-4" />
                 Simuler Échec de Paiement
