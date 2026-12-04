@@ -8,6 +8,12 @@
   --brand-white: #ffffff;
 }
 
+:root.dark {
+  color-scheme: dark;
+  --background: #0b1220;
+  --foreground: #e5e7eb;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -19,8 +25,88 @@
 }
 
 body {
-  background: #ffffff;
+  background: var(--background);
   color: var(--foreground);
+}
+
+:root.dark .bg-white {
+  background-color: #111827 !important;
+}
+
+:root.dark .bg-slate-50,
+:root.dark .bg-slate-100,
+:root.dark [class~="bg-[#F1F5EF]"],
+:root.dark [class~="bg-[#FAFDF7]"],
+:root.dark [class~="bg-[#EBF7F0]"] {
+  background-color: #1f2937 !important;
+}
+
+:root.dark .bg-slate-200,
+:root.dark [class~="bg-[#FAFAFA]"],
+:root.dark [class~="bg-[#F7FAF4]"] {
+  background-color: #0b1220 !important;
+}
+
+:root.dark [class~="bg-[#FDF2F2]"] {
+  background-color: #3a2226 !important;
+}
+
+:root.dark [class~="bg-[#C9EBD3]"] {
+  background-color: #204631 !important;
+}
+
+:root.dark .text-slate-900,
+:root.dark [class~="text-[#181D19]"] {
+  color: #e5e7eb !important;
+}
+
+:root.dark .text-slate-800,
+:root.dark .text-slate-700,
+:root.dark .text-slate-600,
+:root.dark [class~="text-[#3F4942]"] {
+  color: #cbd5e1 !important;
+}
+
+:root.dark .text-slate-500,
+:root.dark .text-slate-400,
+:root.dark [class~="text-[#6F7A71]"] {
+  color: #9ca3af !important;
+}
+
+:root.dark [class~="text-[#005030]"],
+:root.dark [class~="text-[#00662F]"],
+:root.dark [class~="text-[#00843D]"] {
+  color: #86efac !important;
+}
+
+:root.dark [class~="text-[#1A3626]"] {
+  color: #d1fae5 !important;
+}
+
+:root.dark [class~="text-[#A31B21]"],
+:root.dark [class~="text-[#C8252C]"],
+:root.dark [class~="text-[#752D32]"] {
+  color: #fca5a5 !important;
+}
+
+:root.dark .border-slate-100,
+:root.dark .border-slate-200,
+:root.dark .border-slate-300,
+:root.dark [class~="border-[#BEC9BF]"] {
+  border-color: #374151 !important;
+}
+
+:root.dark input,
+:root.dark textarea,
+:root.dark select {
+  background-color: #111827;
+  border-color: #4b5563;
+  color: #e5e7eb;
+}
+
+:root.dark input::placeholder,
+:root.dark textarea::placeholder {
+  color: #9ca3af;
 }
 
 /* WCAG 2.1 AA focus indicator */

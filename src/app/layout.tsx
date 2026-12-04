@@ -26,15 +26,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const rawLang = cookieStore.get("pui_lang")?.value;
   const initialLang: AppLang =
     rawLang === "en" || rawLang === "ar" || rawLang === "fr" ? rawLang : "fr";
+  const initialTheme = cookieStore.get("pui_theme")?.value === "dark" ? "dark" : "light";
 
   return (
     <html
       lang={initialLang}
       dir={initialLang === "ar" ? "rtl" : "ltr"}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased ${
+        initialTheme === "dark" ? "dark" : ""
+      }`}
     >
       <body className="min-h-full bg-white text-slate-900 font-sans flex flex-col">
-        <LanguageProvider initialLang={initialLang}>{children}</LanguageProvider>
+        <LanguageProvider initialLang={initialLang} initialTheme={initialTheme}>
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );
