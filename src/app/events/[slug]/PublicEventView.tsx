@@ -1,0 +1,438 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  CalendarDays,
+  MapPin,
+  Users,
+  BookOpen,
+  FilePlus2,
+  UserCheck,
+  Clock,
+  Globe,
+  ShieldCheck,
+  ArrowLeft,
+} from "lucide-react";
+
+interface PublicEventProps {
+  event: {
+    id: string;
+    slug: string;
+    title: string;
+    titleEn: string | null;
+    titleAr: string | null;
+    type: string;
+    startDate: string;
+    endDate: string;
+    submissionDeadline: string | null;
+    venue: string;
+    roomCode: string | null;
+    objectives: string;
+    objectivesEn: string | null;
+    callOpen: boolean;
+    callGuidelines: string | null;
+    feePresenter: number;
+    feeListener: number;
+    feeStudent: number;
+    programmeJson: Array<{ time: string; title: string; speaker?: string }> | null;
+    organizer: { name: string; affiliation: string };
+    themes: Array<{ id: string; title: string; titleEn: string | null; titleAr: string | null; description: string | null }>;
+    committee: Array<{ id: string; name: string; affiliation: string; isExternal: boolean; role: string }>;
+    submissions: Array<{
+      id: string;
+      number: string;
+      title: string;
+      theme: { title: string; titleEn: string | null };
+    }>;
+  };
+}
+
+const DICT = {
+  fr: {
+    back: "Toutes les manifestations",
+    verify: "Vérifier une attestation",
+    presentation: "Présentation & Objectifs",
+    themes: "Thématiques scientifiques",
+    keyDates: "Dates clés",
+    startEnd: "Dates de la manifestation",
+    deadline: "Date limite de soumission",
+    venue: "Lieu",
+    organizer: "Organisation",
+    committee: "Comité scientifique",
+    president: "Président(e)",
+    evaluator: "Membre / Évaluateur",
+    external: "Externe",
+    programme: "Programme scientifique",
+    fees: "Tarifs d'inscription",
+    presenter: "Communicant",
+    listener: "Auditeur",
+    student: "Étudiant",
+    submitPaper: "Soumettre une communication",
+    registerNow: "S'inscrire maintenant",
+    callOpenBadge: "Appel à communications ouvert",
+    callClosedBadge: "Appel clôturé",
+    acceptedPapers: "Communications retenues",
+    defaultSchedule: [
+      { time: "08:30 – 09:30", title: "Accueil des participants & remise des badges (ATS)" },
+      { time: "09:30 – 10:30", title: "Cérémonie d'ouverture & conférence plénière inaugurale" },
+      { time: "10:45 – 12:30", title: "Sessions parallèles & présentations scientifiques" },
+      { time: "14:00 – 16:30", title: "Ateliers thématiques & table ronde de clôture" },
+    ],
+  },
+  en: {
+    back: "All scientific events",
+    verify: "Verify a certificate",
+    presentation: "Overview & Objectives",
+    themes: "Scientific Tracks & Themes",
+    keyDates: "Key Dates",
+    startEnd: "Conference Dates",
+    deadline: "Submission Deadline",
+    venue: "Venue",
+    organizer: "Organized by",
+    committee: "Scientific Committee",
+    president: "Chair",
+    evaluator: "Committee Member / Reviewer",
+    external: "External",
+    programme: "Scientific Programme",
+    fees: "Registration Fees",
+    presenter: "Presenter",
+    listener: "Listener",
+    student: "Student",
+    submitPaper: "Submit a Paper",
+    registerNow: "Register Now",
+    callOpenBadge: "Call for Papers Open",
+    callClosedBadge: "Call Closed",
+    acceptedPapers: "Accepted Papers",
+    defaultSchedule: [
+      { time: "08:30 – 09:30", title: "Participant Check-in & Badge Pickup (ATS)" },
+      { time: "09:30 – 10:30", title: "Opening Ceremony & Keynote Address" },
+      { time: "10:45 – 12:30", title: "Parallel Scientific Sessions" },
+      { time: "14:00 – 16:30", title: "Workshops & Closing Panel" },
+    ],
+  },
+  ar: {
+    back: "جميع التظاهرات العلمية",
+    verify: "التحقق من شهادة",
+    presentation: "تقديم وأهداف التظاهرة",
+    themes: "المحاور العلمية",
+    keyDates: "التواريخ المهمة",
+    startEnd: "تاريخ التظاهرة",
+    deadline: "آخر أجل للإيداع",
+    venue: "المكان",
+    organizer: "التنظيم",
+    committee: "اللجنة العلمية",
+    president: "رئيس اللجنة",
+    evaluator: "عضو / محكّم",
+    external: "خارجي",
+    programme: "البرنامج العلمي",
+    fees: "رسوم التسجيل",
+    presenter: "باحث مشارك بمداخلة",
+    listener: "مستمع",
+    student: "طالب",
+    submitPaper: "إيداع ورقة بحثية",
+    registerNow: "التسجيل الآن",
+    callOpenBadge: "دعوة تقديم الأوراق مفتوحة",
+    callClosedBadge: "انتهى أجل الإيداع",
+    acceptedPapers: "المداخلات المقبولة",
+    defaultSchedule: [
+      { time: "08:30 – 09:30", title: "استقبال المشاركين وتسليم الشارات" },
+      { time: "09:30 – 10:30", title: "الجلسة الافتتاحية والمحاضرة الرئيسية" },
+      { time: "10:45 – 12:30", title: "الجلسات العلمية الموازية" },
+      { time: "14:00 – 16:30", title: "ورشات العمل والاختتام" },
+    ],
+  },
+};
+
+export function PublicEventView({ event }: PublicEventProps) {
+  const isInternational = event.type === "INTERNATIONAL_CONF";
+  const [lang, setLang] = useState<"fr" | "en" | "ar">(isInternational ? "en" : "fr");
+  const t = DICT[lang];
+  const isRtl = lang === "ar";
+
+  const displayTitle =
+    lang === "en" && event.titleEn
+      ? event.titleEn
+      : lang === "ar" && event.titleAr
+        ? event.titleAr
+        : event.title;
+
+  const displayObjectives =
+    lang === "en" && event.objectivesEn ? event.objectivesEn : event.objectives;
+
+  const programmeItems: Array<{ time: string; title: string; speaker?: string }> =
+    Array.isArray(event.programmeJson) && event.programmeJson.length > 0
+      ? event.programmeJson
+      : t.defaultSchedule;
+
+  return (
+    <div dir={isRtl ? "rtl" : "ltr"} className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      {/* Top Bar */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-blue-800 hover:underline">
+            <ArrowLeft className="w-4 h-4" />
+            {t.back}
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Language switcher */}
+            <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+              <Globe className="w-3.5 h-3.5 text-slate-600 mx-1.5" />
+              <button
+                type="button"
+                onClick={() => setLang("fr")}
+                className={`px-2 py-1 rounded-md cursor-pointer ${lang === "fr" ? "bg-white text-blue-900 shadow-sm" : "text-slate-600"}`}
+              >
+                FR
+              </button>
+              {isInternational && (
+                <button
+                  type="button"
+                  onClick={() => setLang("en")}
+                  className={`px-2 py-1 rounded-md cursor-pointer ${lang === "en" ? "bg-white text-blue-900 shadow-sm" : "text-slate-600"}`}
+                >
+                  EN
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setLang("ar")}
+                className={`px-2 py-1 rounded-md cursor-pointer ${lang === "ar" ? "bg-white text-blue-900 shadow-sm" : "text-slate-600"}`}
+              >
+                AR
+              </button>
+            </div>
+
+            <Link
+              href="/verify"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+              {t.verify}
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Banner */}
+      <section className="bg-gradient-to-br from-blue-950 via-slate-900 to-blue-900 text-white py-10 sm:py-14 px-4">
+        <div className="max-w-6xl mx-auto space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 border border-white/20">
+              PUI – R6 • {event.type.replace("_", " ")}
+            </span>
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-semibold border ${
+                event.callOpen
+                  ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
+                  : "bg-slate-500/20 text-slate-200 border-slate-400/40"
+              }`}
+            >
+              {event.callOpen ? t.callOpenBadge : t.callClosedBadge}
+            </span>
+          </div>
+
+          <h1 className="text-2xl sm:text-4xl font-extrabold leading-tight max-w-4xl">
+            {displayTitle}
+          </h1>
+
+          <div className="flex flex-wrap gap-4 text-xs sm:text-sm text-slate-200 pt-1">
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="w-4 h-4 text-blue-300" />
+              {new Date(event.startDate).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")} –{" "}
+              {new Date(event.endDate).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-blue-300" />
+              {event.venue}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-3">
+            {event.callOpen && (
+              <Link
+                href={`/submissions/new?eventId=${event.id}`}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition-colors"
+              >
+                <FilePlus2 className="w-4 h-4" />
+                {t.submitPaper}
+              </Link>
+            )}
+            <Link
+              href={`/register/${event.slug}`}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-semibold text-sm transition-colors"
+            >
+              <UserCheck className="w-4 h-4" />
+              {t.registerNow}
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <main className="max-w-6xl mx-auto w-full px-4 py-8 sm:py-10 grid lg:grid-cols-12 gap-6 flex-1">
+        <div className="lg:col-span-8 space-y-6">
+          {/* Presentation */}
+          <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-blue-800" />
+              {t.presentation}
+            </h2>
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{displayObjectives}</p>
+            {event.callGuidelines && (
+              <div className="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs sm:text-sm text-blue-950">
+                {event.callGuidelines}
+              </div>
+            )}
+          </section>
+
+          {/* Themes */}
+          <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900 mb-4">{t.themes}</h2>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {event.themes.map((th, i) => (
+                <div key={th.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <span className="text-xs font-bold text-blue-800">Track 0{i + 1}</span>
+                  <h3 className="font-bold text-slate-900 text-sm mt-1">
+                    {lang === "en" && th.titleEn
+                      ? th.titleEn
+                      : lang === "ar" && th.titleAr
+                        ? th.titleAr
+                        : th.title}
+                  </h3>
+                  {th.description && <p className="text-xs text-slate-600 mt-1">{th.description}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Scientific Committee */}
+          <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+              <Users className="w-5 h-5 text-blue-800" />
+              {t.committee}
+            </h2>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {event.committee.map((m) => (
+                <div key={m.id} className="p-3.5 rounded-xl border border-slate-200 flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-sm text-slate-900">{m.name}</p>
+                    <p className="text-xs text-slate-600">{m.affiliation}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-900 text-[11px] font-semibold border border-blue-200">
+                      {m.role === "PRESIDENT" ? t.president : t.evaluator}
+                    </span>
+                    {m.isExternal && (
+                      <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-900 text-[10px] font-semibold">
+                        {t.external}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Programme */}
+          <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+              <Clock className="w-5 h-5 text-blue-800" />
+              {t.programme}
+            </h2>
+            <div className="space-y-3">
+              {programmeItems.map((slot, idx) => (
+                <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <span className="font-mono text-xs font-bold text-blue-900 shrink-0">{slot.time}</span>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{slot.title}</p>
+                    {slot.speaker && <p className="text-xs text-slate-600">{slot.speaker}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {event.submissions.length > 0 && (
+              <div className="mt-5 pt-4 border-t border-slate-200">
+                <h3 className="text-sm font-bold text-slate-900 mb-2">
+                  {t.acceptedPapers} ({event.submissions.length})
+                </h3>
+                <ul className="space-y-2 text-xs">
+                  {event.submissions.map((s) => (
+                    <li key={s.id} className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200">
+                      <span className="font-mono font-bold text-emerald-900 mr-2">{s.number}</span>
+                      <span className="font-semibold text-slate-900">{s.title}</span>
+                      <span className="block text-slate-600 mt-0.5">
+                        {lang === "en" && s.theme.titleEn ? s.theme.titleEn : s.theme.title}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Right Sidebar */}
+        <aside className="lg:col-span-4 space-y-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h2 className="text-base font-bold text-slate-900">{t.keyDates}</h2>
+            <div className="space-y-3 text-sm">
+              <div>
+                <p className="text-xs text-slate-500">{t.startEnd}</p>
+                <p className="font-semibold text-slate-900">
+                  {new Date(event.startDate).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")} →{" "}
+                  {new Date(event.endDate).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")}
+                </p>
+              </div>
+              {event.submissionDeadline && (
+                <div>
+                  <p className="text-xs text-slate-500">{t.deadline}</p>
+                  <p className="font-semibold text-rose-700">
+                    {new Date(event.submissionDeadline).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")}
+                  </p>
+                </div>
+              )}
+              <div>
+                <p className="text-xs text-slate-500">{t.venue}</p>
+                <p className="font-semibold text-slate-900">{event.venue}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">{t.organizer}</p>
+                <p className="font-semibold text-slate-900">
+                  {event.organizer.name} ({event.organizer.affiliation})
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h2 className="text-base font-bold text-slate-900">{t.fees}</h2>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-600">{t.presenter}</span>
+                <span className="font-bold text-slate-900">{event.feePresenter.toLocaleString("fr-FR")} DZD</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-600">{t.listener}</span>
+                <span className="font-bold text-slate-900">{event.feeListener.toLocaleString("fr-FR")} DZD</span>
+              </div>
+              <div className="flex justify-between py-1.5">
+                <span className="text-slate-600">{t.student}</span>
+                <span className="font-bold text-slate-900">{event.feeStudent.toLocaleString("fr-FR")} DZD</span>
+              </div>
+            </div>
+            <Link
+              href={`/register/${event.slug}`}
+              className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold"
+            >
+              <UserCheck className="w-4 h-4" />
+              {t.registerNow}
+            </Link>
+          </div>
+        </aside>
+      </main>
+    </div>
+  );
+}
