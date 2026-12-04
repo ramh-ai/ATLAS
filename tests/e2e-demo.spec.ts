@@ -114,7 +114,7 @@ test("Mandatory Demo Scenario end-to-end: Study Day N4 -> N2 -> N3 -> Public -> 
   expect(reviewsApiText).not.toContain("ESI Alger");
 
   await page.goto("/reviews");
-  const revCard = page.locator(`div.bg-white:has-text("${subNumber}")`).first();
+  const revCard = page.locator(`[data-submission-number="${subNumber}"]`);
   await revCard.locator("textarea").first().fill("Évaluation positive : approche rigoureuse.");
   await revCard.locator('button:has-text("Soumettre l\'évaluation")').click();
   await revCard.locator("text=Grille d'évaluation enregistrée").waitFor();

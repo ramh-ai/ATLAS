@@ -156,7 +156,10 @@ function AssignmentCard({ assignment }: { assignment: BlindAssignment }) {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+    <div
+      data-submission-number={assignment.submission.number}
+      className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5"
+    >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
