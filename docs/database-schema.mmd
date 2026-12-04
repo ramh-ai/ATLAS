@@ -1,0 +1,193 @@
+erDiagram
+    User ||--o{ Event : organizes
+    User ||--o{ Validation : authors
+    User ||--o{ CommitteeMember : maps_to
+    User ||--o{ Submission : submits
+    User ||--o{ Registration : registers
+    User ||--o{ AuditLog : performs
+    User ||--o{ Notification : receives
+
+    Event ||--o{ Validation : undergoes
+    Event ||--o{ Theme : defines
+    Event ||--o{ CommitteeMember : has
+    Event ||--o{ Submission : receives
+    Event ||--o{ Registration : enrolls
+    Event ||--o{ GeneratedDocument : produces
+
+    Theme ||--o{ Submission : categorizes
+    CommitteeMember ||--o{ ReviewAssignment : assigned_to
+    Submission ||--o{ ReviewAssignment : evaluated_by
+    ReviewAssignment ||--o| Review : yields
+    Submission ||--o{ Submission : revises
+
+    Registration ||--o{ PaymentTransaction : pays_via
+    Registration ||--o{ GeneratedDocument : linked_to
+    Submission ||--o{ GeneratedDocument : linked_to
+
+    User {
+        string id PK
+        string email UK
+        string name
+        string affiliation
+        enum globalRole
+    }
+
+    Event {
+        string id PK
+        string slug UK
+        string title
+        string titleEn
+        enum type
+        enum status
+        datetime startDate
+        datetime endDate
+        datetime submissionDeadline
+        string venue
+        float estimatedBudget
+        float allocatedBudget
+        string budgetCode
+        string resourcesAllocated
+        int reviewersPerSubmission
+        boolean callOpen
+        float feePresenter
+        float feeListener
+        float feeStudent
+        string organizerId FK
+    }
+
+    Validation {
+        string id PK
+        string eventId FK
+        enum level
+        enum decision
+        string opinion
+        string allocatedResources
+        string budgetCode
+        string authorId FK
+        datetime createdAt
+    }
+
+    Theme {
+        string id PK
+        string eventId FK
+        string title
+        string titleEn
+        int sortOrder
+    }
+
+    CommitteeMember {
+        string id PK
+        string eventId FK
+        string userId FK
+        string email
+        string name
+        string affiliation
+        boolean isExternal
+        enum role
+        string inviteToken UK
+        datetime inviteAcceptedAt
+    }
+
+    Submission {
+        string id PK
+        string eventId FK
+        string themeId FK
+        string number UK
+        string title
+        string abstract
+        string keywords
+        json authorsJson
+        string submittingUserId FK
+        string fileKey
+        string fileName
+        int version
+        string parentSubmissionId FK
+        enum status
+        datetime decisionAt
+        string decisionComment
+    }
+
+    ReviewAssignment {
+        string id PK
+        string submissionId FK
+        string reviewerMemberId FK
+        datetime assignedAt
+        datetime remindedAt
+        datetime completedAt
+    }
+
+    Review {
+        string id PK
+        string assignmentId FK
+        string submissionId FK
+        string reviewerMemberId FK
+        json criteriaScoresJson
+        float overallScore
+        string authorComment
+        string confidentialComment
+        datetime submittedAt
+    }
+
+    Registration {
+        string id PK
+        string eventId FK
+        string userId FK
+        string fullName
+        string email
+        string affiliation
+        enum category
+        float feeAmount
+        enum paymentStatus
+        string transactionRef
+        string idempotencyKey UK
+        datetime paidAt
+        datetime checkedInAt
+        boolean accommodationRequested
+        string accommodationRoom
+    }
+
+    PaymentTransaction {
+        string id PK
+        string registrationId FK
+        enum gateway
+        float amount
+        enum status
+        string externalRef
+        string idempotencyKey UK
+        json webhookPayloadJson
+        datetime createdAt
+    }
+
+    GeneratedDocument {
+        string id PK
+        string eventId FK
+        enum type
+        string targetName
+        string targetEmail
+        string verificationCode UK
+        string fileKey
+        string registrationId FK
+        string submissionId FK
+        datetime createdAt
+    }
+
+    AuditLog {
+        string id PK
+        string actorId FK
+        string action
+        string entityType
+        string entityId
+        json metadataJson
+        datetime createdAt
+    }
+
+    Notification {
+        string id PK
+        string userId FK
+        string email
+        string title
+        string message
+        string link
+        datetime readAt
+        datetime createdAt
+    }

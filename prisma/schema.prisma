@@ -1,0 +1,364 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum GlobalRole {
+  A1        // Étudiant / Participant
+  A2        // Enseignant-chercheur / Organisateur
+  A3        // Personnel ATS (scan badges, inscriptions)
+  N1        // Chef de département (lecture seule)
+  N2        // Doyen de faculté (validation N2)
+  N3        // Rectorat (validation finale N3)
+  N4        // Directeur de laboratoire (mêmes droits qu'organisateur)
+  EXTERNAL  // Membre externe ou auteur externe
+}
+
+enum EventType {
+  NATIONAL_CONF
+  INTERNATIONAL_CONF
+  STUDY_DAY
+  WORKSHOP
+  SEMINAR
+}
+
+enum EventStatus {
+  DRAFT
+  SUBMITTED
+  N2_APPROVED
+  N2_REFUSED
+  N3_APPROVED
+  N3_REFUSED
+  PUBLISHED
+  CLOSED
+}
+
+enum ValidationLevel {
+  N2
+  N3
+}
+
+enum ValidationDecision {
+  APPROVED
+  REFUSED
+}
+
+enum CommitteeRole {
+  PRESIDENT
+  EVALUATOR
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  ACCEPTED
+  REJECTED
+  MINOR_REVISION
+}
+
+enum RegistrationCategory {
+  PRESENTER
+  LISTENER
+  STUDENT
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum PaymentGateway {
+  SATIM
+  CIB
+  DAHABIA
+}
+
+enum TransactionStatus {
+  INITIATED
+  SUCCEEDED
+  FAILED
+  GATEWAY_DOWN
+}
+
+enum DocumentType {
+  RECEIPT
+  BADGE
+  CERTIFICATE
+  PROCEEDINGS
+  FINAL_REPORT
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique @db.VarChar(191)
+  passwordHash String     @db.VarChar(255)
+  name         String     @db.VarChar(191)
+  affiliation  String     @db.VarChar(191)
+  globalRole   GlobalRole @default(A1)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  organizedEvents Event[]           @relation("EventOrganizer")
+  validations     Validation[]
+  committeeRoles  CommitteeMember[]
+  submissions     Submission[]      @relation("SubmissionAuthor")
+  decisionsMade   Submission[]      @relation("SubmissionDecider")
+  registrations   Registration[]    @relation("RegistrationUser")
+  checkIns        Registration[]    @relation("RegistrationChecker")
+  auditLogs       AuditLog[]
+  notifications   Notification[]
+}
+
+model Event {
+  id                     String      @id @default(cuid())
+  slug                   String      @unique @db.VarChar(191)
+  title                  String      @db.VarChar(255)
+  titleEn                String?     @db.VarChar(255)
+  titleAr                String?     @db.VarChar(255)
+  type                   EventType
+  status                 EventStatus @default(DRAFT)
+  startDate              DateTime
+  endDate                DateTime
+  submissionDeadline     DateTime?
+  venue                  String      @db.VarChar(255)
+  roomCode               String?     @db.VarChar(100)
+  objectives             String      @db.Text
+  objectivesEn           String?     @db.Text
+  estimatedBudget        Float       @default(0)
+  allocatedBudget        Float?
+  budgetCode             String?     @db.VarChar(100)
+  resourcesAllocated     String?     @db.Text
+  reviewersPerSubmission Int         @default(2)
+  callOpen               Boolean     @default(false)
+  callGuidelines         String?     @db.Text
+  feePresenter           Float       @default(5000)
+  feeListener            Float       @default(2500)
+  feeStudent             Float       @default(1000)
+  accommodationQuota     Int         @default(0)
+  programmeJson          Json?
+  bibArchivedAt          DateTime?
+  bibArchiveRef          String?     @db.VarChar(191)
+  asjpIndexedAt          DateTime?
+  asjpIndexRef           String?     @db.VarChar(191)
+  submittedAt            DateTime?
+  publishedAt            DateTime?
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+
+  organizerId String
+  organizer   User   @relation("EventOrganizer", fields: [organizerId], references: [id])
+
+  validations   Validation[]
+  themes        Theme[]
+  committee     CommitteeMember[]
+  submissions   Submission[]
+  registrations Registration[]
+  documents     GeneratedDocument[]
+}
+
+model Validation {
+  id                 String             @id @default(cuid())
+  eventId            String
+  event              Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  level              ValidationLevel
+  decision           ValidationDecision
+  opinion            String             @db.Text
+  allocatedResources String?            @db.Text
+  budgetCode         String?            @db.VarChar(100)
+  authorId           String
+  author             User               @relation(fields: [authorId], references: [id])
+  createdAt          DateTime           @default(now())
+}
+
+model Theme {
+  id          String  @id @default(cuid())
+  eventId     String
+  event       Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title       String  @db.VarChar(255)
+  titleEn     String? @db.VarChar(255)
+  titleAr     String? @db.VarChar(255)
+  description String? @db.Text
+  sortOrder   Int     @default(0)
+
+  submissions Submission[]
+}
+
+model CommitteeMember {
+  id               String        @id @default(cuid())
+  eventId          String
+  event            Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId           String?
+  user             User?         @relation(fields: [userId], references: [id])
+  email            String        @db.VarChar(191)
+  name             String        @db.VarChar(191)
+  affiliation      String        @db.VarChar(191)
+  isExternal       Boolean       @default(false)
+  role             CommitteeRole @default(EVALUATOR)
+  inviteToken      String        @unique @default(cuid()) @db.VarChar(191)
+  invitedAt        DateTime      @default(now())
+  inviteAcceptedAt DateTime?
+
+  assignments ReviewAssignment[]
+  reviews     Review[]
+
+  @@unique([eventId, email])
+}
+
+model Submission {
+  id                 String           @id @default(cuid())
+  eventId            String
+  event              Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  themeId            String
+  theme              Theme            @relation(fields: [themeId], references: [id])
+  number             String           @unique @db.VarChar(100)
+  title              String           @db.VarChar(255)
+  abstract           String           @db.Text
+  keywords           String           @db.Text
+  authorsJson        Json
+  submittingUserId   String
+  submittingUser     User             @relation("SubmissionAuthor", fields: [submittingUserId], references: [id])
+  fileKey            String           @db.VarChar(255)
+  fileName           String           @db.VarChar(255)
+  version            Int              @default(1)
+  parentSubmissionId String?
+  parentSubmission   Submission?      @relation("SubmissionRevisions", fields: [parentSubmissionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  revisions          Submission[]     @relation("SubmissionRevisions")
+  status             SubmissionStatus @default(SUBMITTED)
+  decisionAt         DateTime?
+  decisionById       String?
+  decisionBy         User?            @relation("SubmissionDecider", fields: [decisionById], references: [id])
+  decisionComment    String?          @db.Text
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  assignments ReviewAssignment[]
+  reviews     Review[]
+  documents   GeneratedDocument[]
+}
+
+model ReviewAssignment {
+  id               String          @id @default(cuid())
+  submissionId     String
+  submission       Submission      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewerMemberId String
+  reviewerMember   CommitteeMember @relation(fields: [reviewerMemberId], references: [id], onDelete: Cascade)
+  assignedAt       DateTime        @default(now())
+  remindedAt       DateTime?
+  completedAt      DateTime?
+
+  review Review?
+
+  @@unique([submissionId, reviewerMemberId])
+}
+
+model Review {
+  id                  String           @id @default(cuid())
+  assignmentId        String           @unique
+  assignment          ReviewAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  submissionId        String
+  submission          Submission       @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewerMemberId    String
+  reviewerMember      CommitteeMember  @relation(fields: [reviewerMemberId], references: [id], onDelete: Cascade)
+  criteriaScoresJson  Json
+  overallScore        Float
+  authorComment       String           @db.Text
+  confidentialComment String?          @db.Text
+  submittedAt         DateTime         @default(now())
+}
+
+model Registration {
+  id                     String               @id @default(cuid())
+  eventId                String
+  event                  Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId                 String?
+  user                   User?                @relation("RegistrationUser", fields: [userId], references: [id])
+  fullName               String               @db.VarChar(191)
+  email                  String               @db.VarChar(191)
+  affiliation            String               @db.VarChar(191)
+  category               RegistrationCategory
+  feeAmount              Float
+  paymentStatus          PaymentStatus        @default(PENDING)
+  transactionRef         String?              @db.VarChar(191)
+  idempotencyKey         String               @unique @db.VarChar(191)
+  paidAt                 DateTime?
+  checkedInAt            DateTime?
+  checkedInById          String?
+  checkedInBy            User?                @relation("RegistrationChecker", fields: [checkedInById], references: [id])
+  accommodationRequested Boolean              @default(false)
+  accommodationRoom      String?              @db.VarChar(100)
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  transactions PaymentTransaction[]
+  documents    GeneratedDocument[]
+
+  @@unique([eventId, email])
+}
+
+model PaymentTransaction {
+  id                 String            @id @default(cuid())
+  registrationId     String
+  registration       Registration      @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  gateway            PaymentGateway
+  amount             Float
+  status             TransactionStatus @default(INITIATED)
+  externalRef        String?           @db.VarChar(191)
+  idempotencyKey     String            @unique @db.VarChar(191)
+  webhookPayloadJson Json?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+}
+
+model GeneratedDocument {
+  id               String        @id @default(cuid())
+  eventId          String
+  event            Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type             DocumentType
+  targetName       String        @db.VarChar(191)
+  targetEmail      String?       @db.VarChar(191)
+  verificationCode String        @unique @db.VarChar(191)
+  fileKey          String        @db.VarChar(255)
+  registrationId   String?
+  registration     Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  submissionId     String?
+  submission       Submission?   @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now())
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String?
+  actor        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action       String   @db.VarChar(191)
+  entityType   String   @db.VarChar(100)
+  entityId     String   @db.VarChar(191)
+  metadataJson Json?
+  createdAt    DateTime @default(now())
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email       String    @db.VarChar(191)
+  title       String    @db.VarChar(255)
+  message     String    @db.Text
+  link        String?   @db.VarChar(255)
+  readAt      DateTime?
+  emailSentAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model DevEmail {
+  id        String   @id @default(cuid())
+  to        String   @db.VarChar(191)
+  subject   String   @db.VarChar(255)
+  html      String   @db.LongText
+  text      String   @db.Text
+  createdAt DateTime @default(now())
+}

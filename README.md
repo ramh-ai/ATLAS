@@ -30,12 +30,11 @@ Cela démarre :
 
 ```bash
 npm install
+npx tsx scripts/local-mysql.ts  # Serveur MySQL 8.4 local embarqué (mysql-memory-server)
+npx prisma db push
+npx tsx prisma/seed.ts
 npm run dev
 ```
-
-`npm run dev` démarre automatiquement MySQL embarqué, prépare le schéma Prisma,
-charge les données de démonstration et lance Next.js. Il n'est pas nécessaire
-d'activer séparément la base de données.
 
 ---
 
