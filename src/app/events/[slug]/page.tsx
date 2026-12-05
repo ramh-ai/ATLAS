@@ -30,6 +30,7 @@ export default async function PublicEventPage({
         select: { id: true, name: true, affiliation: true, topic: true, mode: true },
       },
       sessions: {
+        where: { publishedAt: { not: null } },
         orderBy: { startTime: "asc" },
         include: {
           theme: { select: { title: true, titleEn: true } },

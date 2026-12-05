@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { canManageProgramme, canReadEventsAdmin, forbiddenResponse, requireAuth } from "@/lib/rbac";
 import { checkSessionRoomConflict, checkSpeakerSimultaneousConflict } from "@/lib/programme";
 import { recordAudit } from "@/lib/audit";
-import { notifyUserAndEmail } from "@/lib/email";
+import { notifyPublishedSessionMatches } from "@/lib/discovery";
 
 const createSessionSchema = z.object({
   title: z.string().min(3, "Titre de session requis"),
@@ -20,7 +20,7 @@ const createSessionSchema = z.object({
 });
 
 const assignPresentationSchema = z.object({
-  action: z.enum(["assign_presentation", "remove_presentation", "mark_completed"]),
+  action: z.enum(["assign_presentation", "remove_presentation", "mark_completed", "publish_session"]),
   sessionId: z.string().min(1),
   submissionId: z.string().optional(),
   invitedSpeakerId: z.string().optional(),
@@ -92,6 +92,35 @@ export async function POST(
     });
     if (!session) return NextResponse.json({ error: "Session introuvable." }, { status: 404 });
 
+    if (d.action === "publish_session") {
+      if (event.status !== "PUBLISHED" || !event.publishedAt) {
+        return NextResponse.json(
+          { error: "La manifestation doit être officiellement publiée avant ses sessions." },
+          { status: 409 }
+        );
+      }
+      if (session.publishedAt) {
+        const notificationsCreated = await notifyPublishedSessionMatches(session.id);
+        return NextResponse.json({ session, alreadyPublished: true, notificationsCreated });
+      }
+
+      const publishedSession = await prisma.session.update({
+        where: { id: session.id },
+        data: { publishedAt: new Date() },
+      });
+      await recordAudit({
+        actorId: auth.user.id,
+        action: "PROGRAMME_SESSION_PUBLISHED",
+        entityType: "Event",
+        entityId: event.id,
+        after: { sessionId: session.id, title: session.title },
+        reason: "Publication officielle de la session",
+      });
+      await notifyPublishedSessionMatches(session.id);
+      revalidatePath(`/events/${event.slug}`);
+      return NextResponse.json({ session: publishedSession });
+    }
+
     if (d.action === "mark_completed") {
       const updated = await prisma.session.update({
         where: { id: session.id },
@@ -129,7 +158,6 @@ export async function POST(
       let authorEmails: string[] = [];
       let submittingUserId: string | null = null;
       let invitedSpeakerEmail: string | null = null;
-      let notifyAuthorUserId: string | null = null;
 
       if (d.submissionId) {
         const sub = await prisma.submission.findFirst({
@@ -144,7 +172,6 @@ export async function POST(
           );
         }
         submittingUserId = sub.submittingUserId;
-        notifyAuthorUserId = sub.submittingUserId;
         const authors = Array.isArray(sub.authorsJson)
           ? (sub.authorsJson as Array<{ email?: string }>)
           : [];
@@ -197,16 +224,6 @@ export async function POST(
         after: { sessionId: session.id, submissionId: d.submissionId, invitedSpeakerId: d.invitedSpeakerId },
         reason: d.reason || "Ajout au programme scientifique (RG-13)",
       });
-
-      if (notifyAuthorUserId && authorEmails[0]) {
-        await notifyUserAndEmail({
-          userId: notifyAuthorUserId,
-          email: authorEmails[0],
-          title: `Programme mis à jour — ${event.title}`,
-          message: `Votre communication a été programmée dans la session "${session.title}" (${new Date(session.startTime).toLocaleString("fr-FR")}).`,
-          link: `/events/${event.slug}`,
-        });
-      }
 
       revalidatePath(`/events/${event.slug}`);
       return NextResponse.json({ presentation }, { status: 201 });
@@ -277,25 +294,6 @@ export async function POST(
     after: { sessionId: session.id, title: session.title, roomCode: session.roomCode },
     reason: "Création de session au programme (RG-13)",
   });
-
-  if (event.status === "PUBLISHED") {
-    const paidRegs = await prisma.registration.findMany({
-      where: { eventId: event.id, paymentStatus: "PAID" },
-      select: { userId: true, email: true },
-      take: 50,
-    });
-    await Promise.all(
-      paidRegs.map((r) =>
-        notifyUserAndEmail({
-          userId: r.userId,
-          email: r.email,
-          title: `Programme mis à jour — ${event.title}`,
-          message: `Une session ("${session.title}") a été ajoutée au programme scientifique.`,
-          link: `/events/${event.slug}`,
-        })
-      )
-    );
-  }
 
   revalidatePath(`/events/${event.slug}`);
   return NextResponse.json({ session }, { status: 201 });

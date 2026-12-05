@@ -73,6 +73,7 @@ services:
       - "3000:3000"
     command: >
       sh -c "npx prisma db push --skip-generate &&
+             npm run db:backfill-published-sessions &&
              npx tsx prisma/seed.ts &&
              npm run start"
 

@@ -7,10 +7,24 @@ export async function GET() {
   if (auth.error) return auth.error;
 
   const userEmail = auth.user.email.toLowerCase();
+  const ownershipFilter = {
+    OR: [
+      { userId: auth.user.id },
+      { userId: null, email: userEmail },
+    ],
+  };
   const [notifications, unreadCount] = await Promise.all([
     prisma.notification.findMany({
-      where: {
-        OR: [{ userId: auth.user.id }, { email: userEmail }],
+      where: ownershipFilter,
+      select: {
+        id: true,
+        title: true,
+        message: true,
+        link: true,
+        readAt: true,
+        createdAt: true,
+        eventId: true,
+        sessionId: true,
       },
       orderBy: { createdAt: "desc" },
       take: 40,
@@ -18,7 +32,7 @@ export async function GET() {
     prisma.notification.count({
       where: {
         readAt: null,
-        OR: [{ userId: auth.user.id }, { email: userEmail }],
+        ...ownershipFilter,
       },
     }),
   ]);
@@ -31,14 +45,32 @@ export async function PATCH(req: NextRequest) {
   if (auth.error) return auth.error;
 
   const userEmail = auth.user.email.toLowerCase();
-  const body = await req.json().catch(() => ({}));
-  const id = typeof body.id === "string" ? body.id : null;
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Corps de requête invalide." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Corps de requête invalide." }, { status: 400 });
+  }
+  const requestedId = Reflect.get(body, "id");
+  if (Reflect.has(body, "id") && typeof requestedId !== "string") {
+    return NextResponse.json({ error: "Identifiant de notification invalide." }, { status: 400 });
+  }
+  const id = typeof requestedId === "string" ? requestedId : null;
+  const ownershipFilter = {
+    OR: [
+      { userId: auth.user.id },
+      { userId: null, email: userEmail },
+    ],
+  };
 
   if (id) {
     await prisma.notification.updateMany({
       where: {
         id,
-        OR: [{ userId: auth.user.id }, { email: userEmail }],
+        ...ownershipFilter,
       },
       data: { readAt: new Date() },
     });
@@ -46,7 +78,7 @@ export async function PATCH(req: NextRequest) {
     await prisma.notification.updateMany({
       where: {
         readAt: null,
-        OR: [{ userId: auth.user.id }, { email: userEmail }],
+        ...ownershipFilter,
       },
       data: { readAt: new Date() },
     });

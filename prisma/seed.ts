@@ -939,6 +939,7 @@ async function main() {
       chairName: president.name,
       chairUserId: president.id,
       isCompleted: true,
+      publishedAt: conf.publishedAt,
     },
   });
 
@@ -955,6 +956,7 @@ async function main() {
       chairName: organisateur.name,
       chairUserId: organisateur.id,
       isCompleted: true,
+      publishedAt: conf.publishedAt,
     },
   });
 
@@ -971,6 +973,7 @@ async function main() {
       chairName: directeurLabo.name,
       chairUserId: directeurLabo.id,
       isCompleted: false,
+      publishedAt: conf.publishedAt,
     },
   });
 
@@ -1480,6 +1483,7 @@ async function main() {
       visioUrl: "https://meet.pui-r6.univ.dz/jsia-2026",
       chairName: president.name,
       isCompleted: true,
+      publishedAt: finishedEvent.publishedAt,
     },
   });
 

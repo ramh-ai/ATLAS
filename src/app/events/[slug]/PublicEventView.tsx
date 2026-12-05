@@ -375,7 +375,7 @@ export function PublicEventView({ event }: PublicEventProps) {
             <div className="space-y-3">
               {event.sessions && event.sessions.length > 0 ? (
                 event.sessions.map((sess) => (
-                  <div key={sess.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div id={`session-${sess.id}`} key={sess.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="text-[11px] font-bold uppercase text-[#00662F]">

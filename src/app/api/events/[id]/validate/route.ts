@@ -10,7 +10,7 @@ import {
   getValidationChain,
   isFinalValidationLevel,
 } from "@/lib/event-rules";
-import { notifyPublishedEventMatches } from "@/lib/discovery";
+import { notifyPublishedEventMatches, notifyPublishedSessionMatches } from "@/lib/discovery";
 
 const validateSchema = z.object({
   level: z.enum(["N1_N4", "N2", "N3"]),
@@ -204,6 +204,17 @@ export async function POST(
     revalidatePath("/");
     revalidatePath("/agenda");
     await notifyPublishedEventMatches(event.id);
+    const sessionsToPublish = await prisma.session.findMany({
+      where: { eventId: event.id, publishedAt: null },
+      select: { id: true },
+    });
+    if (sessionsToPublish.length > 0) {
+      await prisma.session.updateMany({
+        where: { eventId: event.id, publishedAt: null },
+        data: { publishedAt: updatedEvent.publishedAt ?? new Date() },
+      });
+      await Promise.all(sessionsToPublish.map((session) => notifyPublishedSessionMatches(session.id)));
+    }
   } else if (nextLevel) {
     const nextUsers =
       nextLevel === "N3"

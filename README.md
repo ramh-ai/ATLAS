@@ -32,7 +32,7 @@ Services démarrés :
 ```bash
 npm install
 npx tsx scripts/local-mysql.ts   # Terminal 1 : MySQL 8.4 embarqué
-npx prisma db push && npx tsx prisma/seed.ts
+npx prisma db push && npm run db:backfill-published-sessions && npx tsx prisma/seed.ts
 npm run dev                      # Terminal 2 : http://localhost:3000
 ```
 
@@ -123,3 +123,7 @@ Le rappel est idempotent pour une échéance donnée.
 Avant le premier déploiement contenant une évolution de schéma, synchronisez la
 base MySQL avec `npx prisma db push` après sauvegarde. Les déploiements Docker
 appliquent déjà le schéma au démarrage.
+
+Après la synchronisation du schéma, exécutez
+`npm run db:backfill-published-sessions` une fois afin que les sessions déjà
+visibles sur les manifestations publiées restent publiées après la mise à jour.

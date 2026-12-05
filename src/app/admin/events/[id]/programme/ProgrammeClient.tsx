@@ -27,6 +27,7 @@ interface SessionItem {
   visioUrl: string | null;
   chairName: string | null;
   isCompleted: boolean;
+  publishedAt: string | null;
   theme: { id: string; title: string } | null;
   presentations: Array<{
     id: string;
@@ -64,7 +65,7 @@ export function ProgrammeClient({
   invitedSpeakers,
   acceptedSubmissions,
 }: {
-  event: { id: string; slug: string; title: string; format: string; startDate: string; paymentDeadlineDays: number };
+  event: { id: string; slug: string; title: string; format: string; isPublished: boolean; startDate: string; paymentDeadlineDays: number };
   canManage: boolean;
   themes: Array<{ id: string; title: string }>;
   rooms: Array<{ code: string; name: string; capacity: number }>;
@@ -261,6 +262,30 @@ export function ProgrammeClient({
     router.refresh();
   }
 
+  async function publishSession(sessionId: string) {
+    setLoading(true);
+    setError(null);
+    setBanner(null);
+    try {
+      const response = await fetch(`/api/events/${event.id}/sessions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish_session", sessionId }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "La publication de la session a échoué.");
+        return;
+      }
+      setBanner("Session publiée. Les utilisateurs concernés ont été avertis dans l’application.");
+      router.refresh();
+    } catch {
+      setError("Impossible de publier la session. Réessayez.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function deleteSession(sessionId: string) {
     await fetch(`/api/events/${event.id}/sessions?sessionId=${sessionId}`, { method: "DELETE" });
     router.refresh();
@@ -431,6 +456,9 @@ export function ProgrammeClient({
                         <CheckCircle2 className="w-3 h-3" /> Session tenue
                       </span>
                     )}
+                    <span className={`px-2 py-0.5 rounded font-semibold ${sess.publishedAt ? "bg-emerald-100 text-emerald-900" : "bg-slate-200 text-slate-700"}`}>
+                      {sess.publishedAt ? "Publiée" : "Brouillon"}
+                    </span>
                   </div>
                   <h3 className="font-bold text-slate-900 mt-1">{sess.title}</h3>
                   {sess.chairName && (
@@ -439,7 +467,18 @@ export function ProgrammeClient({
                 </div>
 
                 {canManage && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!sess.publishedAt && (
+                      <button
+                        type="button"
+                        onClick={() => publishSession(sess.id)}
+                        disabled={!event.isPublished || loading}
+                        title={!event.isPublished ? "La manifestation doit d’abord être publiée." : undefined}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#00843D] text-xs font-semibold text-white hover:bg-[#00662F] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Publier la session
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => toggleCompleted(sess.id, !sess.isCompleted)}

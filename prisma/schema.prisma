@@ -192,6 +192,14 @@ enum CalendarEntryType {
   EXAMS
 }
 
+enum RecommendationPreferenceType {
+  FACULTY
+  EVENT_TYPE
+  DEPARTMENT
+  LABORATORY
+  TOPIC
+}
+
 model Faculty {
   id             String   @id @default(cuid())
   code           String   @unique @db.VarChar(50)
@@ -304,24 +312,25 @@ model User {
   createdAt                    DateTime    @default(now())
   updatedAt                    DateTime    @updatedAt
 
-  organizedEvents      Event[]                     @relation("EventOrganizer")
-  validations          Validation[]
-  committeeRoles       CommitteeMember[]
-  organizingCommittees OrganizingCommitteeMember[]
-  submissions          Submission[]                @relation("SubmissionAuthor")
-  decisionsMade        Submission[]                @relation("SubmissionDecider")
-  registrations        Registration[]              @relation("RegistrationUser")
-  checkIns             Registration[]              @relation("RegistrationChecker")
-  sessionsChaired      Session[]                   @relation("SessionChair")
-  savedEvents          SavedEvent[]
-  userInterests        UserInterest[]
-  savedSearches        SavedSearch[]
-  searchHistory        UserSearchHistory[]
-  notificationMatches  EventNotificationMatch[]
-  savedSubmissions     SavedSubmission[]
-  auditLogs            AuditLog[]
-  notifications        Notification[]
-  recordedExpenses     EventExpense[]
+  organizedEvents           Event[]                        @relation("EventOrganizer")
+  validations               Validation[]
+  committeeRoles            CommitteeMember[]
+  organizingCommittees      OrganizingCommitteeMember[]
+  submissions               Submission[]                   @relation("SubmissionAuthor")
+  decisionsMade             Submission[]                   @relation("SubmissionDecider")
+  registrations             Registration[]                 @relation("RegistrationUser")
+  checkIns                  Registration[]                 @relation("RegistrationChecker")
+  sessionsChaired           Session[]                      @relation("SessionChair")
+  savedEvents               SavedEvent[]
+  userInterests             UserInterest[]
+  recommendationPreferences UserRecommendationPreference[]
+  savedSearches             SavedSearch[]
+  searchHistory             UserSearchHistory[]
+  notificationMatches       EventNotificationMatch[]
+  savedSubmissions          SavedSubmission[]
+  auditLogs                 AuditLog[]
+  notifications             Notification[]
+  recordedExpenses          EventExpense[]
 }
 
 model Event {
@@ -388,18 +397,19 @@ model Event {
   organizerId String
   organizer   User   @relation("EventOrganizer", fields: [organizerId], references: [id])
 
-  validations         Validation[]
-  themes              Theme[]
-  committee           CommitteeMember[]
-  organizingCommittee OrganizingCommitteeMember[]
-  submissions         Submission[]
-  sessions            Session[]
-  invitedSpeakers     InvitedSpeaker[]
-  registrations       Registration[]
-  documents           GeneratedDocument[]
-  expenses            EventExpense[]
-  notificationMatches EventNotificationMatch[]
-  savedBy             SavedEvent[]
+  validations                 Validation[]
+  themes                      Theme[]
+  committee                   CommitteeMember[]
+  organizingCommittee         OrganizingCommitteeMember[]
+  submissions                 Submission[]
+  sessions                    Session[]
+  invitedSpeakers             InvitedSpeaker[]
+  registrations               Registration[]
+  documents                   GeneratedDocument[]
+  expenses                    EventExpense[]
+  notificationMatches         EventNotificationMatch[]
+  recommendationNotifications Notification[]              @relation("EventRecommendationNotifications")
+  savedBy                     SavedEvent[]
 }
 
 model EventExpense {
@@ -551,6 +561,18 @@ model UserInterest {
   @@index([topic])
 }
 
+model UserRecommendationPreference {
+  id        String                       @id @default(cuid())
+  userId    String
+  user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      RecommendationPreferenceType
+  value     String                       @db.VarChar(191)
+  createdAt DateTime                     @default(now())
+
+  @@unique([userId, kind, value])
+  @@index([kind, value])
+}
+
 model SavedSearch {
   id            String   @id @default(cuid())
   userId        String
@@ -651,10 +673,12 @@ model Session {
   chairUserId String?
   chairUser   User?       @relation("SessionChair", fields: [chairUserId], references: [id], onDelete: SetNull)
   isCompleted Boolean     @default(false)
+  publishedAt DateTime?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  presentations SessionPresentation[]
+  presentations               SessionPresentation[]
+  recommendationNotifications Notification[]        @relation("SessionRecommendationNotifications")
 }
 
 model InvitedSpeaker {
@@ -783,13 +807,20 @@ model Notification {
   id          String    @id @default(cuid())
   userId      String?
   user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId     String?
+  event       Event?    @relation("EventRecommendationNotifications", fields: [eventId], references: [id], onDelete: Cascade)
+  sessionId   String?
+  session     Session?  @relation("SessionRecommendationNotifications", fields: [sessionId], references: [id], onDelete: Cascade)
   email       String    @db.VarChar(191)
   title       String    @db.VarChar(255)
   message     String    @db.Text
   link        String?   @db.VarChar(255)
+  dedupeKey   String?   @unique @db.VarChar(255)
   readAt      DateTime?
   emailSentAt DateTime?
   createdAt   DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model DevEmail {

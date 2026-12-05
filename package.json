@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:seed": "tsx prisma/seed.ts",
+    "db:backfill-published-sessions": "tsx prisma/backfill-published-sessions.ts",
     "i18n:check": "tsx scripts/check-i18n.ts",
     "ui-i18n:check": "tsx scripts/check-hardcoded-ui.ts"
   },

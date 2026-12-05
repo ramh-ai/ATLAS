@@ -50,6 +50,8 @@ interface NotificationItem {
   link: string | null;
   readAt: string | null;
   createdAt: string;
+  eventId: string | null;
+  sessionId: string | null;
 }
 
 const ROLE_BADGE_LABELS: Record<string, string> = {
@@ -81,15 +83,30 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    fetch("/api/notifications")
-      .then((r) => (r.ok ? r.json() : { notifications: [] }))
-      .then((d) => setNotifications(d.notifications || []))
-      .catch(() => {});
+    let active = true;
+    const loadNotifications = async () => {
+      try {
+        const response = await fetch("/api/notifications");
+        if (!response.ok) return;
+        const data = await response.json();
+        if (active) {
+          setNotifications(data.notifications || []);
+          setUnreadCount(data.unreadCount || 0);
+        }
+      } catch {
+        // Keep the last known notifications when polling fails temporarily.
+      }
+    };
+    void loadNotifications();
+    const intervalId = window.setInterval(loadNotifications, 15_000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
   }, [pathname]);
-
-  const unreadCount = notifications.filter((n) => !n.readAt).length;
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -98,8 +115,21 @@ export function AppShell({
   }
 
   async function markAllRead() {
-    await fetch("/api/notifications", { method: "PATCH", body: JSON.stringify({}) });
+    const response = await fetch("/api/notifications", { method: "PATCH", body: JSON.stringify({}) });
+    if (!response.ok) return;
     setNotifications((prev) => prev.map((n) => ({ ...n, readAt: new Date().toISOString() })));
+    setUnreadCount(0);
+  }
+
+  async function markNotificationRead(id: string) {
+    const response = await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!response.ok) return;
+    setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, readAt: new Date().toISOString() } : n));
+    setUnreadCount((count) => Math.max(0, count - (notifications.find((n) => n.id === id && !n.readAt) ? 1 : 0)));
   }
 
   const canManageEvents = ["A2", "N4", "N2", "N3", "A3", "N1"].includes(user.globalRole);
@@ -325,13 +355,19 @@ export function AppShell({
                         >
                           <p className="font-semibold text-slate-900">{n.title}</p>
                           <p className="text-slate-600 mt-0.5">{n.message}</p>
+                          <time className="mt-1 block text-[10px] text-slate-500" dateTime={n.createdAt}>
+                            {new Date(n.createdAt).toLocaleString(lang)}
+                          </time>
                           {n.link && (
                             <Link
                               href={n.link}
-                              onClick={() => setNotifOpen(false)}
+                              onClick={() => {
+                                void markNotificationRead(n.id);
+                                setNotifOpen(false);
+                              }}
                               className="inline-block mt-1 text-[#00843D] font-semibold hover:underline"
                             >
-                              Ouvrir →
+                              {n.sessionId ? "Voir la session →" : "Voir la manifestation →"}
                             </Link>
                           )}
                         </div>

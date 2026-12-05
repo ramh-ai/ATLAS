@@ -97,6 +97,7 @@ export default async function EventProgrammePage({
           slug: event.slug,
           title: event.title,
           format: event.format,
+          isPublished: event.status === "PUBLISHED" && Boolean(event.publishedAt),
           startDate: event.startDate.toISOString(),
           paymentDeadlineDays: event.paymentDeadlineDays,
         }}

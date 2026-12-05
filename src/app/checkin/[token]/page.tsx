@@ -19,7 +19,7 @@ export default async function OnlineCheckinPage({
       event: {
         include: {
           sessions: {
-            where: { visioUrl: { not: null } },
+            where: { publishedAt: { not: null }, visioUrl: { not: null } },
             orderBy: { startTime: "asc" },
           },
         },
