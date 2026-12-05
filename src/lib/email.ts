@@ -7,6 +7,7 @@ interface SendNotificationInput {
   title: string;
   message: string;
   link?: string;
+  emailEnabled?: boolean;
 }
 
 export async function notifyUserAndEmail(input: SendNotificationInput) {
@@ -27,37 +28,39 @@ export async function notifyUserAndEmail(input: SendNotificationInput) {
     </div>
   `;
 
-  try {
-    await prisma.devEmail.create({
-      data: {
+  if (input.emailEnabled !== false) {
+    try {
+      await prisma.devEmail.create({
+        data: {
+          to: input.email,
+          subject: `[PUI-R6] ${input.title}`,
+          html,
+          text: `${input.title}\n\n${input.message}${input.link ? `\n\nLien: ${input.link}` : ""}`,
+        },
+      });
+    } catch (err) {
+      console.warn("[email] Could not log dev email:", err);
+    }
+
+    try {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST || "127.0.0.1",
+        port: Number(process.env.SMTP_PORT || 1025),
+        secure: false,
+        connectionTimeout: 1500,
+      });
+
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || "no-reply@pui-r6.univ.dz",
         to: input.email,
         subject: `[PUI-R6] ${input.title}`,
-        html,
         text: `${input.title}\n\n${input.message}${input.link ? `\n\nLien: ${input.link}` : ""}`,
-      },
-    });
-  } catch (err) {
-    console.warn("[email] Could not log dev email:", err);
-  }
-
-  try {
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || "127.0.0.1",
-      port: Number(process.env.SMTP_PORT || 1025),
-      secure: false,
-      connectionTimeout: 1500,
-    });
-
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || "no-reply@pui-r6.univ.dz",
-      to: input.email,
-      subject: `[PUI-R6] ${input.title}`,
-      text: `${input.title}\n\n${input.message}${input.link ? `\n\nLien: ${input.link}` : ""}`,
-      html,
-    });
-    emailSentAt = new Date();
-  } catch {
-    // MailHog not running in local dev without Docker — DevEmail table preserves the full email for inspection
+        html,
+      });
+      emailSentAt = new Date();
+    } catch {
+      // MailHog not running in local dev without Docker — DevEmail table preserves the full email for inspection
+    }
   }
 
   return prisma.notification.create({

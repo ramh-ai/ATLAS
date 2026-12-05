@@ -285,20 +285,24 @@ model SystemSettings {
 }
 
 model User {
-  id           String      @id @default(cuid())
-  email        String      @unique @db.VarChar(191)
-  passwordHash String      @db.VarChar(255)
-  name         String      @db.VarChar(191)
-  affiliation  String      @db.VarChar(191)
-  globalRole   GlobalRole  @default(A1)
-  facultyId    String?
-  faculty      Faculty?    @relation(fields: [facultyId], references: [id], onDelete: SetNull)
-  departmentId String?
-  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  laboratoryId String?
-  laboratory   Laboratory? @relation(fields: [laboratoryId], references: [id], onDelete: SetNull)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id                           String      @id @default(cuid())
+  email                        String      @unique @db.VarChar(191)
+  passwordHash                 String      @db.VarChar(255)
+  name                         String      @db.VarChar(191)
+  affiliation                  String      @db.VarChar(191)
+  globalRole                   GlobalRole  @default(A1)
+  preferredLanguages           Json?
+  preferredFormats             Json?
+  interestNotificationsEnabled Boolean     @default(true)
+  emailNotificationsEnabled    Boolean     @default(true)
+  facultyId                    String?
+  faculty                      Faculty?    @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  departmentId                 String?
+  department                   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  laboratoryId                 String?
+  laboratory                   Laboratory? @relation(fields: [laboratoryId], references: [id], onDelete: SetNull)
+  createdAt                    DateTime    @default(now())
+  updatedAt                    DateTime    @updatedAt
 
   organizedEvents      Event[]                     @relation("EventOrganizer")
   validations          Validation[]
@@ -310,6 +314,10 @@ model User {
   checkIns             Registration[]              @relation("RegistrationChecker")
   sessionsChaired      Session[]                   @relation("SessionChair")
   savedEvents          SavedEvent[]
+  userInterests        UserInterest[]
+  savedSearches        SavedSearch[]
+  searchHistory        UserSearchHistory[]
+  notificationMatches  EventNotificationMatch[]
   savedSubmissions     SavedSubmission[]
   auditLogs            AuditLog[]
   notifications        Notification[]
@@ -359,6 +367,8 @@ model Event {
   rg08ReminderSentFor    DateTime?
   accommodationQuota     Int                  @default(0)
   programmeJson          Json?
+  scientificDomain       String?              @db.VarChar(191)
+  tagsJson               Json?
   calendarWarningsJson   Json?
   overlapWarningsJson    Json?
   isOverlapFlagged       Boolean              @default(false)
@@ -386,6 +396,7 @@ model Event {
   registrations       Registration[]
   documents           GeneratedDocument[]
   expenses            EventExpense[]
+  notificationMatches EventNotificationMatch[]
   savedBy             SavedEvent[]
 }
 
@@ -523,6 +534,55 @@ model SavedEvent {
 
   @@unique([userId, eventId])
   @@index([userId, createdAt])
+}
+
+model UserInterest {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic         String   @db.VarChar(191)
+  domain        String?  @db.VarChar(191)
+  alertsEnabled Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, topic])
+  @@index([topic])
+}
+
+model SavedSearch {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  query         String   @db.VarChar(255)
+  filtersJson   Json?
+  alertsEnabled Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, query])
+  @@index([userId, createdAt])
+}
+
+model UserSearchHistory {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  query      String   @db.VarChar(255)
+  searchedAt DateTime @default(now())
+
+  @@index([userId, searchedAt])
+}
+
+model EventNotificationMatch {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId      String
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  matchedTopic String   @db.VarChar(191)
+  notifiedAt   DateTime @default(now())
+
+  @@unique([userId, eventId, matchedTopic])
+  @@index([eventId])
 }
 
 model SavedSubmission {

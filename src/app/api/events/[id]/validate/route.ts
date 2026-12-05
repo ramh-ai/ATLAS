@@ -10,6 +10,7 @@ import {
   getValidationChain,
   isFinalValidationLevel,
 } from "@/lib/event-rules";
+import { notifyPublishedEventMatches } from "@/lib/discovery";
 
 const validateSchema = z.object({
   level: z.enum(["N1_N4", "N2", "N3"]),
@@ -202,6 +203,7 @@ export async function POST(
     revalidatePath(`/events/${event.slug}`);
     revalidatePath("/");
     revalidatePath("/agenda");
+    await notifyPublishedEventMatches(event.id);
   } else if (nextLevel) {
     const nextUsers =
       nextLevel === "N3"

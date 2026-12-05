@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell, type ShellUser } from "@/components/AppShell";
 import { InterestToggle } from "@/components/InterestToggle";
@@ -43,6 +43,71 @@ export function InterestsClient({
   const t = TRANSLATIONS[lang].interests;
   const [events, setEvents] = useState(initialEvents);
   const [submissions, setSubmissions] = useState(initialSubmissions);
+  const [personalProfile, setPersonalProfile] = useState<{
+    preferredLanguages: string[] | null;
+    preferredFormats: string[] | null;
+    interestNotificationsEnabled: boolean;
+    emailNotificationsEnabled: boolean;
+  } | null>(null);
+  const [userInterests, setUserInterests] = useState<Array<{ id: string; topic: string; alertsEnabled: boolean }>>([]);
+  const [savedSearches, setSavedSearches] = useState<Array<{ id: string; query: string; alertsEnabled: boolean }>>([]);
+  const [newInterest, setNewInterest] = useState("");
+
+  useEffect(() => {
+    fetch("/api/profile/discovery")
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (!data) return;
+        setPersonalProfile(data.profile);
+        setUserInterests(data.interests);
+        setSavedSearches(data.searches);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function addInterest() {
+    if (newInterest.trim().length < 2) return;
+    const response = await fetch("/api/profile/interests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic: newInterest.trim(), alertsEnabled: true }),
+    });
+    if (response.ok) {
+      const data = await response.json();
+      setUserInterests((current) => [data.interest, ...current.filter((item) => item.id !== data.interest.id)]);
+      setNewInterest("");
+    }
+  }
+
+  async function removeInterest(id: string) {
+    await fetch("/api/profile/interests", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    setUserInterests((current) => current.filter((item) => item.id !== id));
+  }
+
+  async function removeSearch(id: string) {
+    await fetch("/api/saved-searches", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    setSavedSearches((current) => current.filter((item) => item.id !== id));
+  }
+
+  async function updatePreferences(patch: Record<string, boolean | string[]>) {
+    const response = await fetch("/api/profile/discovery", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (response.ok) {
+      const data = await response.json();
+      setPersonalProfile(data.profile);
+    }
+  }
 
   function getEventTitle(event: SavedEvent) {
     if (lang === "en" && event.titleEn) return event.titleEn;
@@ -53,6 +118,56 @@ export function InterestsClient({
   return (
     <AppShell user={user} title={t.title} subtitle={t.subtitle}>
       <div className="space-y-8">
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-bold text-slate-900">Mes centres d'intérêt / Scientific interests</h2>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <input
+              value={newInterest}
+              onChange={(event) => setNewInterest(event.target.value)}
+              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              placeholder="Artificial Intelligence, Cybersecurity..."
+            />
+            <button type="button" onClick={addInterest} className="rounded-lg bg-[#00843D] px-4 py-2 text-sm font-bold text-white">
+              Ajouter
+            </button>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {userInterests.map((interest) => (
+              <span key={interest.id} className="inline-flex items-center gap-2 rounded-full bg-[#EBF7F0] px-3 py-1.5 text-xs font-bold text-[#00662F]">
+                {interest.topic}
+                <button type="button" onClick={() => removeInterest(interest.id)} aria-label={`Retirer ${interest.topic}`} className="text-[#C8252C]">×</button>
+              </span>
+            ))}
+            {userInterests.length === 0 && <p className="text-sm text-slate-500">Aucun centre d'intérêt enregistré.</p>}
+          </div>
+
+          {personalProfile && (
+            <div className="mt-5 grid gap-3 border-t border-slate-200 pt-4 md:grid-cols-2">
+              <label className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm">
+                Notifications selon mes intérêts
+                <input type="checkbox" checked={personalProfile.interestNotificationsEnabled} onChange={(event) => updatePreferences({ interestNotificationsEnabled: event.target.checked })} />
+              </label>
+              <label className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm">
+                Notifications par e-mail
+                <input type="checkbox" checked={personalProfile.emailNotificationsEnabled} onChange={(event) => updatePreferences({ emailNotificationsEnabled: event.target.checked })} />
+              </label>
+            </div>
+          )}
+
+          {savedSearches.length > 0 && (
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <h3 className="text-sm font-bold text-slate-900">Recherches avec alertes</h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {savedSearches.map((search) => (
+                  <span key={search.id} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs">
+                    “{search.query}”
+                    <button type="button" onClick={() => removeSearch(search.id)} className="font-bold text-[#C8252C]" aria-label={`Supprimer ${search.query}`}>×</button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
         <section aria-labelledby="saved-events-heading" className="space-y-4">
           <h2 id="saved-events-heading" className="text-lg font-bold text-slate-900">
             {t.eventsHeading} ({events.length})

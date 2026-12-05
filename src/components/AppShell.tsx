@@ -22,6 +22,7 @@ import {
   Award,
   CircleDollarSign,
   BarChart3,
+  Compass,
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -108,6 +109,7 @@ export function AppShell({
 
   const navItems = [
     { href: "/dashboard", label: t.nav.dashboard, icon: LayoutDashboard, show: true },
+    { href: "/explore", label: t.nav.explore, icon: Compass, show: true },
     { href: "/analytics/financial", label: t.nav.financial, icon: CircleDollarSign, show: ["A2","N1","N2","N3","N4"].includes(user.globalRole) },
     { href: "/analytics/attendance", label: t.nav.attendance, icon: BarChart3, show: ["A2","N1","N2","N3","N4"].includes(user.globalRole) },
     { href: "/agenda", label: t.nav.agenda, icon: CalendarDays, show: true },
