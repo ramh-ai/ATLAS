@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "@/lib/audit";
+import { issueParticipationCertificate } from "@/lib/participation-certificate";
 import { CheckCircle2, Video, AlertTriangle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ export default async function OnlineCheckinPage({
 
   const isPaid = reg.paymentStatus === "PAID";
   let checkedInAt = reg.checkedInAt;
+  let certificate: { verificationCode: string } | undefined;
+  let certificateIssueError: string | undefined;
 
   if (isPaid && !reg.checkedInAt) {
     const now = new Date();
@@ -49,6 +52,21 @@ export default async function OnlineCheckinPage({
       entityId: reg.id,
       metadata: { eventId: reg.eventId, email: reg.email },
     });
+  }
+
+  if (isPaid) {
+    try {
+      const result = await issueParticipationCertificate(reg.id, reg.userId);
+      if (result.status === "issued") {
+        certificate = { verificationCode: result.document.verificationCode };
+      }
+    } catch (error) {
+      console.error(
+        `[checkin] Failed to issue participation certificate for registration ${reg.id}:`,
+        error
+      );
+      certificateIssueError = "Le pointage est confirmé, mais l'attestation n'a pas pu être générée.";
+    }
   }
 
   return (
@@ -75,6 +93,25 @@ export default async function OnlineCheckinPage({
                 <strong>{checkedInAt ? new Date(checkedInAt).toLocaleString("fr-FR") : "Maintenant"}</strong>
               </p>
             </div>
+
+            {certificate && (
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-950 space-y-2">
+                <p className="font-semibold">
+                  Votre attestation QR est disponible ({certificate.verificationCode}).
+                </p>
+                <div className="flex flex-wrap gap-4 text-xs font-semibold">
+                  <Link href={`/verify/${certificate.verificationCode}`} className="underline">
+                    Vérifier l&apos;attestation
+                  </Link>
+                  <Link href="/documents" className="underline">
+                    Mes documents
+                  </Link>
+                </div>
+              </div>
+            )}
+            {certificateIssueError && (
+              <p className="text-sm text-amber-800">{certificateIssueError}</p>
+            )}
 
             {reg.event.sessions.length > 0 && (
               <div className="space-y-2">

@@ -113,12 +113,18 @@ npx playwright test
 
 ## Automatisation RG-08 sur Vercel
 
-Le cron Vercel appelle `/api/cron/rg08` chaque jour à 06:00 UTC. Configurez
-`CRON_SECRET` comme variable d'environnement de production; Vercel l'envoie
-dans l'en-tête `Authorization: Bearer`. Le traitement envoie le rappel pendant
-la fenêtre J-7 avant l'échéance d'inscription des auteurs (`paymentDeadlineDays`)
-et retire, à l'échéance, les communications acceptées sans auteur payé.
-Le rappel est idempotent pour une échéance donnée.
+Les crons Vercel utilisent `CRON_SECRET`, envoyé dans l'en-tête
+`Authorization: Bearer` :
+
+- `/api/cron/rg08` s'exécute chaque jour à 06:00 UTC. Il envoie le rappel
+  pendant la fenêtre J-7 avant l'échéance d'inscription des auteurs
+  (`paymentDeadlineDays`) et retire, à l'échéance, les communications
+  acceptées sans auteur payé. Le rappel est idempotent pour une échéance donnée.
+- `/api/cron/certificates` s'exécute chaque jour à 06:00 UTC. Compatible avec
+  l'offre Vercel Hobby, il délivre les attestations de participation des
+  inscrits ayant payé et été pointés après la fin de leur manifestation. Un
+  scan de badge ou un pointage QR en ligne après la fin déclenche aussi la
+  délivrance immédiate. Les attestations déjà émises ne sont pas dupliquées.
 
 Avant le premier déploiement contenant une évolution de schéma, synchronisez la
 base MySQL avec `npx prisma db push` après sauvegarde. Les déploiements Docker

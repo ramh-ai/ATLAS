@@ -13,9 +13,11 @@ interface PaidReg {
   email: string;
   affiliation: string;
   category: string;
+  attendanceMode: "IN_PERSON" | "ONLINE";
   paymentStatus: string;
   transactionRef: string | null;
   checkedInAt: string | null;
+  onlineCheckedInAt: string | null;
   event: { title: string; slug: string; endDate: string; status: string };
   documents: Array<{ id: string; type: string; verificationCode: string }>;
 }
@@ -30,6 +32,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
     valid: boolean;
     message: string;
     detail?: PaidReg;
+    certificate?: { verificationCode: string };
   } | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraStarting, setCameraStarting] = useState(false);
@@ -110,7 +113,19 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
             ? `Déjà pointé : ${data.registration.fullName} — ${data.event.title}. Inscription et paiement confirmés (${data.registration.transactionRef}).`
             : `Présence validée pour ${data.registration.fullName} — ${data.event.title} ! Paiement confirmé (${data.registration.transactionRef}).`,
           detail: data.registration,
+          certificate: data.certificate
+            ? {
+                verificationCode: data.certificate.verificationCode,
+              }
+            : undefined,
         });
+        if (data.certificateIssueError) {
+          setScanResult((result) =>
+            result
+              ? { ...result, message: `${result.message} ${data.certificateIssueError}` }
+              : result
+          );
+        }
         updatesChannelRef.current?.postMessage({
           type: "checkin",
           registrationId: data.registration.id,
@@ -138,6 +153,9 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
         setScanResult({
           valid: true,
           message: `Attestation de présence émise : ${data.document.verificationCode}`,
+          certificate: {
+            verificationCode: data.document.verificationCode,
+          },
         });
         router.refresh();
       } else {
@@ -235,6 +253,14 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
                 <span>{scanResult.valid ? "Badge valide & Payé" : "Refusé"}</span>
               </div>
               <p>{scanResult.message}</p>
+              {scanResult.certificate && (
+                <Link
+                  href={`/verify/${scanResult.certificate.verificationCode}`}
+                  className="inline-flex items-center gap-1 font-semibold underline underline-offset-2"
+                >
+                  Vérifier l&apos;attestation QR ({scanResult.certificate.verificationCode})
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -251,6 +277,8 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
               const cert = reg.documents.find(
                 (d) => d.type === "CERTIFICATE" || d.type === "CERT_PARTICIPATION"
               );
+              const isCheckedIn = Boolean(reg.checkedInAt || reg.onlineCheckedInAt);
+              const checkedInOnline = reg.attendanceMode === "ONLINE" && isCheckedIn;
               const eventEnded =
                 reg.event.status === "CLOSED" || Date.now() >= new Date(reg.event.endDate).getTime();
 
@@ -271,9 +299,9 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {reg.checkedInAt ? (
+                    {isCheckedIn ? (
                       <span className="px-2.5 py-1 rounded-lg bg-[#EBF7F0] text-[#00662F] text-xs font-semibold">
-                        Présent
+                        {checkedInOnline ? "Présent (en ligne)" : "Présent"}
                       </span>
                     ) : badge ? (
                       <button
@@ -290,7 +318,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
                       </span>
                     )}
 
-                    {reg.checkedInAt && !cert &&
+                    {isCheckedIn && !cert &&
                       (eventEnded ? (
                         <button
                           type="button"

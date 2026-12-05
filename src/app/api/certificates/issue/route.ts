@@ -10,6 +10,7 @@ import { uploadBuffer } from "@/lib/storage";
 import { notifyUserAndEmail } from "@/lib/email";
 import { recordAudit } from "@/lib/audit";
 import { buildVerificationUrl, generateOpaqueQrCode } from "@/lib/qr";
+import { issueParticipationCertificate } from "@/lib/participation-certificate";
 
 const issueSchema = z.object({
   certificateType: z
@@ -46,8 +47,6 @@ export async function POST(req: NextRequest) {
   }
 
   const d = parsed.data;
-  const settings = await getSystemSettings();
-
   // 1. Participation certificate (ONLY after event ends, and ONLY for checked-in participants — in-person or online)
   if (d.certificateType === "CERT_PARTICIPATION") {
     if (!d.registrationId) {
@@ -55,10 +54,7 @@ export async function POST(req: NextRequest) {
     }
     const reg = await prisma.registration.findUnique({
       where: { id: d.registrationId },
-      include: {
-        event: { include: { faculty: true } },
-        documents: true,
-      },
+      select: { id: true, eventId: true, userId: true, email: true },
     });
     if (!reg) return NextResponse.json({ error: "Inscription introuvable." }, { status: 404 });
 
@@ -68,15 +64,17 @@ export async function POST(req: NextRequest) {
       return forbiddenResponse();
     }
 
-    if (!isEventEnded(reg.event)) {
+    const result = await issueParticipationCertificate(reg.id, auth.user.id);
+    if (result.status === "not_found") {
+      return NextResponse.json({ error: "Inscription introuvable." }, { status: 404 });
+    }
+    if (result.status === "event_not_ended") {
       return NextResponse.json(
         { error: "Aucune attestation ne peut être délivrée avant la fin de la manifestation." },
         { status: 400 }
       );
     }
-
-    const isPresent = Boolean(reg.checkedInAt || reg.onlineCheckedInAt);
-    if (reg.paymentStatus !== "PAID" || !isPresent) {
+    if (result.status === "not_eligible") {
       return NextResponse.json(
         {
           error:
@@ -85,102 +83,13 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-
-    // Deduplication: 1 participation certificate per person, event, and type
-    const existing = await prisma.generatedDocument.findFirst({
-      where: {
-        eventId: reg.eventId,
-        type: { in: ["CERT_PARTICIPATION", "CERTIFICATE"] },
-        OR: [{ registrationId: reg.id }, { targetEmail: reg.email.toLowerCase() }],
-      },
-    });
-    if (existing) {
-      return NextResponse.json({ document: existing, alreadyIssued: true });
-    }
-
-    const code = generateRandomVerifyCode();
-    const qrCode = generateOpaqueQrCode("ATT");
-    const issuedAt = new Date();
-    const facultyName = reg.event.faculty?.name || reg.event.organizingEntityType;
-    const signatoryName =
-      reg.event.signatoryName || reg.event.faculty?.signatoryName || settings.defaultSignatoryName;
-    const signatoryTitle =
-      reg.event.signatoryTitle || reg.event.faculty?.signatoryTitle || settings.defaultSignatoryTitle;
-
-    const categoryRoleLabels: Record<string, string> = {
-      PRESENTER: "Participant communicant",
-      LISTENER: "Participant auditeur",
-      STUDENT: "Participant étudiant",
-      INVITED: "Conférencier invité",
-      VOLUNTEER: "Participant bénévole",
-    };
-
-    const pdfBuf = await generateCertificateA4LandscapePdf({
-      republicHeader: settings.republicHeader,
-      ministryHeader: settings.ministryHeader,
-      universityName: settings.universityName,
-      facultyName,
-      facultyLogoPath: reg.event.faculty?.logoPath,
-      certificateTitle: "Attestation de participation",
-      recipientName: reg.fullName,
-      roleLabel: categoryRoleLabels[reg.category] || reg.category,
-      eventTitle: reg.event.title,
-      eventTypeLabel: EVENT_TYPE_META[reg.event.type].labelFr,
-      eventDates: `${new Date(reg.event.startDate).toLocaleDateString("fr-FR")} – ${new Date(
-        reg.event.endDate
-      ).toLocaleDateString("fr-FR")}`,
-      venue: reg.event.venue,
-      issuedAt,
-      verificationCode: code,
-      signatoryName,
-      signatoryTitle,
-      verifyUrl: buildVerificationUrl(qrCode),
-    });
-
-    const fileKey = `documents/${reg.eventId}/${code}.pdf`;
-    await uploadBuffer(fileKey, pdfBuf, "application/pdf");
-
-    const doc = await prisma.generatedDocument.create({
-      data: {
-        eventId: reg.eventId,
-        type: "CERT_PARTICIPATION",
-        targetName: reg.fullName,
-        targetEmail: reg.email.toLowerCase(),
-        verificationCode: code,
-        qrCode,
-        targetUserId: reg.userId,
-        holderRole: "PARTICIPANT",
-        qrLanguage: "fr",
-        fileKey,
-        registrationId: reg.id,
-        metadataJson: {
-          roleLabel: categoryRoleLabels[reg.category] || reg.category,
-          facultyName,
-          universityName: settings.universityName,
-          signatoryName,
-          signatoryTitle,
-        },
-      },
-    });
-
-    await recordAudit({
-      actorId: auth.user.id,
-      action: "CERTIFICATE_ISSUED",
-      entityType: "GeneratedDocument",
-      entityId: doc.id,
-      after: { type: "CERT_PARTICIPATION", verificationCode: code },
-    });
-
-    await notifyUserAndEmail({
-      userId: reg.userId,
-      email: reg.email,
-      title: `Attestation disponible — ${reg.event.title}`,
-      message: `Votre attestation de participation est disponible (N° ${code}). Vérification publique : /verify/${code}`,
-      link: `/documents`,
-    });
-
-    return NextResponse.json({ document: doc }, { status: 201 });
+    return NextResponse.json(
+      { document: result.document, alreadyIssued: result.alreadyIssued },
+      { status: result.alreadyIssued ? 200 : 201 }
+    );
   }
+
+  const settings = await getSystemSettings();
 
   // 2. Communication certificate (ONLY after event ends, and ONLY if session took place)
   if (d.certificateType === "CERT_COMMUNICATION") {

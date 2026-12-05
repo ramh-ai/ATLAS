@@ -304,36 +304,58 @@ describe("4. Live HTTP Integration: RBAC, N2→N3 workflow, Payment Idempotency 
 
     const { prisma } = await import("@/lib/prisma");
     const atsCookie = await loginAs("ats@univ.dz");
-    const event = await prisma.event.findUnique({
-      where: { slug: "jsia-2026" },
+    const organizer = await prisma.user.findUnique({
+      where: { email: "organisateur@univ.dz" },
       select: { id: true },
     });
-    expect(event).toBeTruthy();
-    if (!event) return;
+    expect(organizer).toBeTruthy();
+    if (!organizer) return;
 
     const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    let registrationId: string | null = null;
-    try {
+    const event = await prisma.event.create({
+      data: {
+        slug: `qr-scan-${suffix}`,
+        title: "QR scan certificate integration test",
+        type: "NATIONAL_CONF",
+        organizingEntityType: "FACULTY",
+        status: "PUBLISHED",
+        startDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        endDate: new Date(Date.now() + 60 * 60 * 1000),
+        venue: "Integration test venue",
+        objectives: "Test automatic QR attendance certificates",
+        organizerId: organizer.id,
+        publishedAt: new Date(),
+      },
+      select: { id: true },
+    });
+    const registrationIds: string[] = [];
+    const testEmails: string[] = [];
+    const previousCronSecret = process.env.CRON_SECRET;
+    process.env.CRON_SECRET = `test-cron-${suffix}`;
+
+    async function createPaidRegistration(label: string) {
+      const email = `qr-scan-${label}-${suffix}@example.test`;
       const registration = await prisma.registration.create({
         data: {
           eventId: event.id,
-          fullName: "QR scan integration test",
-          email: `qr-scan-${suffix}@example.test`,
+          fullName: `QR scan ${label}`,
+          email,
           affiliation: "Integration test",
           category: "STUDENT",
           feeAmount: 1000,
           paymentStatus: "PAID",
-          transactionRef: `QR-${suffix}`,
-          idempotencyKey: `qr-scan-${suffix}`,
+          transactionRef: `QR-${label}-${suffix}`,
+          idempotencyKey: `qr-scan-${label}-${suffix}`,
           paidAt: new Date(),
           gdprConsent: true,
           gdprConsentAt: new Date(),
         },
       });
-      registrationId = registration.id;
+      registrationIds.push(registration.id);
+      testEmails.push(email);
 
-      const badgeCode = `BDG-TEST-${suffix}`;
-      const legacyQrCode = `legacy-badge-${suffix}`;
+      const badgeCode = `BDG-TEST-${label}-${suffix}`;
+      const legacyQrCode = `legacy-badge-${label}-${suffix}`;
       await prisma.generatedDocument.create({
         data: {
           eventId: event.id,
@@ -345,15 +367,24 @@ describe("4. Live HTTP Integration: RBAC, N2→N3 workflow, Payment Idempotency 
           registrationId: registration.id,
         },
       });
+      return { registration, badgeCode, legacyQrCode };
+    }
+
+    try {
+      await prisma.event.update({
+        where: { id: event.id },
+        data: { status: "PUBLISHED", endDate: new Date(Date.now() + 60 * 60 * 1000) },
+      });
+      const first = await createPaidRegistration("before-end");
       await prisma.generatedDocument.create({
         data: {
           eventId: event.id,
           type: "RECEIPT",
-          targetName: registration.fullName,
+          targetName: first.registration.fullName,
           verificationCode: `REC-TEST-${suffix}`,
           qrCode: `legacy-receipt-${suffix}`,
           fileKey: `test/REC-TEST-${suffix}.pdf`,
-          registrationId: registration.id,
+          registrationId: first.registration.id,
         },
       });
 
@@ -368,7 +399,7 @@ describe("4. Live HTTP Integration: RBAC, N2→N3 workflow, Payment Idempotency 
         fetch(`${BASE_URL}/api/ats/scan`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Cookie: atsCookie },
-          body: JSON.stringify({ code: `https://old-host.example/verify/${legacyQrCode}` }),
+          body: JSON.stringify({ code: `https://old-host.example/verify/${first.legacyQrCode}` }),
         });
       const firstScan = await badgeScan();
       expect(firstScan.status).toBe(200);
@@ -376,27 +407,87 @@ describe("4. Live HTTP Integration: RBAC, N2→N3 workflow, Payment Idempotency 
         valid: boolean;
         alreadyCheckedIn: boolean;
         registration: { checkedInAt: string | null };
+        certificate?: { id: string };
       };
       expect(firstResult.valid).toBe(true);
       expect(firstResult.alreadyCheckedIn).toBe(false);
       expect(firstResult.registration.checkedInAt).toBeTruthy();
+      expect(firstResult.certificate).toBeUndefined();
+      expect(
+        await prisma.generatedDocument.count({
+          where: { registrationId: first.registration.id, type: "CERT_PARTICIPATION" },
+        })
+      ).toBe(0);
 
-      const publicVerify = await fetch(`${BASE_URL}/api/verify/${legacyQrCode}`);
+      const publicVerify = await fetch(`${BASE_URL}/api/verify/${first.legacyQrCode}`);
       expect(publicVerify.status).toBe(200);
       expect((await publicVerify.json()).valid).toBe(true);
-      const publicVerifyPage = await fetch(`${BASE_URL}/verify/${legacyQrCode}`);
+      const publicVerifyPage = await fetch(`${BASE_URL}/verify/${first.legacyQrCode}`);
       expect(publicVerifyPage.status).toBe(200);
       expect(await publicVerifyPage.text()).toContain("Authenticité confirmée");
 
       const secondScan = await badgeScan();
       expect(secondScan.status).toBe(200);
       expect((await secondScan.json()).alreadyCheckedIn).toBe(true);
+
+      await prisma.event.update({
+        where: { id: event.id },
+        data: { status: "CLOSED" },
+      });
+      const { GET: runCertificateCron } = await import("@/app/api/cron/certificates/route");
+      const { NextRequest } = await import("next/server");
+      const cronRequest = () =>
+        new NextRequest(`http://localhost/api/cron/certificates?eventId=${event.id}`, {
+          headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+        });
+      const cronResponse = await runCertificateCron(cronRequest());
+      expect(cronResponse.status).toBe(200);
+      expect((await cronResponse.json()).issued).toBe(1);
+      const scheduledCertificate = await prisma.generatedDocument.findFirst({
+        where: { registrationId: first.registration.id, type: "CERT_PARTICIPATION" },
+      });
+      expect(scheduledCertificate).toBeTruthy();
+
+      const second = await createPaidRegistration("after-end");
+      const afterEndScan = await fetch(`${BASE_URL}/api/ats/scan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: atsCookie },
+        body: JSON.stringify({ code: second.legacyQrCode }),
+      });
+      expect(afterEndScan.status).toBe(200);
+      const afterEndResult = await afterEndScan.json();
+      expect(afterEndResult.certificate.id).toBeTruthy();
+      expect(afterEndResult.certificate.verificationCode).toMatch(/^ATT-[A-F0-9]{24}$/);
+
+      const repeatedCronResponse = await runCertificateCron(cronRequest());
+      expect(repeatedCronResponse.status).toBe(200);
+      expect((await repeatedCronResponse.json()).issued).toBe(0);
+      expect(
+        await prisma.generatedDocument.count({
+          where: { registrationId: { in: registrationIds }, type: "CERT_PARTICIPATION" },
+        })
+      ).toBe(2);
     } finally {
-      if (registrationId) {
-        await prisma.auditLog.deleteMany({ where: { entityId: registrationId } });
-        await prisma.generatedDocument.deleteMany({ where: { registrationId } });
-        await prisma.registration.delete({ where: { id: registrationId } });
+      if (registrationIds.length > 0) {
+        const documents = await prisma.generatedDocument.findMany({
+          where: { registrationId: { in: registrationIds } },
+          select: { id: true },
+        });
+        await prisma.auditLog.deleteMany({
+          where: {
+            entityId: { in: [...registrationIds, ...documents.map((document) => document.id)] },
+          },
+        });
+        await prisma.generatedDocument.deleteMany({
+          where: { registrationId: { in: registrationIds } },
+        });
+        await prisma.registration.deleteMany({ where: { id: { in: registrationIds } } });
       }
+      await prisma.notification.deleteMany({ where: { email: { in: testEmails } } });
+      await prisma.devEmail.deleteMany({ where: { to: { in: testEmails } } });
+      await prisma.event.delete({ where: { id: event.id } });
+      if (previousCronSecret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = previousCronSecret;
     }
   });
 

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { canScanBadgesForEvent, forbiddenResponse, requireAuth } from "@/lib/rbac";
 import { recordAudit } from "@/lib/audit";
 import { extractQrCode } from "@/lib/qr";
+import { issueParticipationCertificate } from "@/lib/participation-certificate";
 
 const scanSchema = z.object({
   code: z.string().min(3, "Code QR requis"),
@@ -109,9 +110,29 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  let certificate:
+    | { id: string; verificationCode: string; alreadyIssued: boolean }
+    | undefined;
+  let certificateIssueError: string | undefined;
+  try {
+    const issueResult = await issueParticipationCertificate(updatedReg.id, auth.user.id);
+    if (issueResult.status === "issued") {
+      certificate = {
+        id: issueResult.document.id,
+        verificationCode: issueResult.document.verificationCode,
+        alreadyIssued: issueResult.alreadyIssued,
+      };
+    }
+  } catch (error) {
+    console.error(`[ats/scan] Failed to issue participation certificate for registration ${updatedReg.id}:`, error);
+    certificateIssueError = "Le pointage est validé, mais l'attestation n'a pas pu être générée.";
+  }
+
   return NextResponse.json({
     valid: true,
     alreadyCheckedIn,
+    certificate,
+    certificateIssueError,
     event: doc.event,
     registration: {
       id: updatedReg.id,

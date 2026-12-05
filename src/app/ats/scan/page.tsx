@@ -14,7 +14,7 @@ export default async function AtsScanPage() {
 
   const paidRegistrations = await prisma.registration.findMany({
     where: { paymentStatus: "PAID" },
-    orderBy: [{ checkedInAt: "desc" }, { createdAt: "desc" }],
+    orderBy: [{ checkedInAt: "desc" }, { onlineCheckedInAt: "desc" }, { createdAt: "desc" }],
     take: 40,
     include: {
       event: { select: { title: true, slug: true, endDate: true, status: true } },
