@@ -17,6 +17,8 @@ export default async function VerifyCodePage({
     where: { verificationCode: decoded },
     select: {
       type: true,
+      status: true,
+      holderRole: true,
       targetName: true,
       verificationCode: true,
       createdAt: true,

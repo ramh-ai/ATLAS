@@ -1,23 +1,74 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ShieldCheck, Search, ArrowLeft } from "lucide-react";
+import { ArrowLeft, Camera, Search, ShieldCheck, StopCircle } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { TRANSLATIONS } from "@/lib/i18n";
+import { extractQrCode } from "@/lib/qr-code";
 
 export default function VerifyLookupPage() {
   const router = useRouter();
   const { lang } = useLanguage();
   const v = TRANSLATIONS[lang].verifyPage;
+  const scan = TRANSLATIONS[lang].scan;
   const [code, setCode] = useState("");
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const scannerControlsRef = useRef<{ stop: () => void } | null>(null);
+
+  useEffect(() => {
+    return () => scannerControlsRef.current?.stop();
+  }, []);
+
+  function stopCamera() {
+    scannerControlsRef.current?.stop();
+    scannerControlsRef.current = null;
+    setCameraActive(false);
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     if (!code.trim()) return;
-    router.push(`/verify/${encodeURIComponent(code.trim())}`);
+    router.push(`/verify/${encodeURIComponent(extractQrCode(code))}`);
+  }
+
+  async function startCamera() {
+    setCameraError(null);
+    setCameraStarting(true);
+
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || !videoRef.current) {
+        throw new Error("Camera access is unavailable");
+      }
+
+      const { BrowserQRCodeReader } = await import("@zxing/browser");
+      const reader = new BrowserQRCodeReader();
+      const controls = await reader.decodeFromVideoDevice(
+        undefined,
+        videoRef.current,
+        (result) => {
+          if (!result) return;
+
+          const scannedCode = extractQrCode(result.getText());
+          stopCamera();
+          setCode(scannedCode);
+          router.push(`/verify/${encodeURIComponent(scannedCode)}`);
+        }
+      );
+
+      scannerControlsRef.current = controls;
+      setCameraActive(true);
+    } catch {
+      stopCamera();
+      setCameraError(scan.cameraUnavailable);
+    } finally {
+      setCameraStarting(false);
+    }
   }
 
   return (
@@ -38,7 +89,7 @@ export default function VerifyLookupPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <img src="/logo-ubma.png" alt="Logo UBMA" className="w-12 h-12 object-contain shrink-0" />
+            <img src="/logo-ubma-wide.png" alt="Logo UBMA" className="h-12 w-auto max-w-[210px] object-contain shrink-0" />
             <div>
               <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-[#00843D]" />
@@ -46,6 +97,50 @@ export default function VerifyLookupPage() {
               </h1>
               <p className="text-xs text-slate-600">{v.subtitle}</p>
             </div>
+          </div>
+
+          <div className="space-y-3">
+            {!cameraActive ? (
+              <button
+                type="button"
+                onClick={startCamera}
+                disabled={cameraStarting}
+                className="w-full py-2.5 px-4 rounded-xl border border-[#00843D] text-[#00662F] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#EBF7F0] disabled:opacity-60 cursor-pointer"
+              >
+                <Camera className="w-4 h-4" />
+                {cameraStarting ? v.cameraStarting : v.scanQrBtn}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#C8252C] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <StopCircle className="w-4 h-4" />
+                {scan.stopCamera}
+              </button>
+            )}
+
+            <div
+              className={
+                cameraActive
+                  ? "aspect-video overflow-hidden rounded-xl bg-black"
+                  : "hidden"
+              }
+            >
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="h-full w-full object-cover"
+              />
+            </div>
+            {cameraError && (
+              <p role="alert" className="rounded-lg bg-amber-50 p-2.5 text-xs text-[#C8252C]">
+                {cameraError}
+              </p>
+            )}
           </div>
 
           <form onSubmit={handleSearch} className="space-y-3">

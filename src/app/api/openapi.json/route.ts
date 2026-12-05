@@ -166,6 +166,39 @@ export async function GET() {
             "401": { description: "Authentification requise pour les attestations" },
             "403": { description: "Téléchargement interdit aux tiers non autorisés" },
           },
+          "/api/events/{id}/checkin": {
+            post: {
+              tags: ["M4 Registrations & SATIM"],
+              summary: "Check-in jour J par QR réservé à ATS ou bénévole",
+              parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+              requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { code: { type: "string" } } } } } },
+              responses: { "200": { description: "Pointage, déjà pointé ou refus" }, "402": { description: "Paiement non réglé" }, "410": { description: "QR révoqué" }, "429": { description: "Limitation de débit" } },
+            },
+          },
+          "/api/documents/{id}/qr": {
+            get: {
+              tags: ["M6 Editions & Certificates"],
+              summary: "Image PNG du QR opaque signé",
+              parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+              responses: { "200": { description: "Image PNG", content: { "image/png": {} } } },
+            },
+          },
+          "/api/documents/{id}/revoke": {
+            post: {
+              tags: ["M6 Editions & Certificates"],
+              summary: "Révoquer un QR avec motif",
+              parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+              responses: { "200": { description: "Document révoqué" }, "403": { description: "Organisateur requis" } },
+            },
+          },
+          "/api/verify/{code}": {
+            get: {
+              tags: ["M6 Editions & Certificates"],
+              summary: "Vérification publique minimale par code opaque",
+              parameters: [{ name: "code", in: "path", required: true, schema: { type: "string" } }],
+              responses: { "200": { description: "Résultat public minimal" }, "429": { description: "Limitation de débit" } },
+            },
+          },
         },
       },
       "/verify/{code}": {

@@ -109,3 +109,16 @@ npx vitest run
 # Tests E2E Playwright
 npx playwright test
 ```
+
+## Automatisation RG-08 sur Vercel
+
+Le cron Vercel appelle `/api/cron/rg08` chaque jour à 06:00 UTC. Configurez
+`CRON_SECRET` comme variable d'environnement de production; Vercel l'envoie
+dans l'en-tête `Authorization: Bearer`. Le traitement envoie le rappel pendant
+la fenêtre J-7 avant l'échéance d'inscription des auteurs (`paymentDeadlineDays`)
+et retire, à l'échéance, les communications acceptées sans auteur payé.
+Le rappel est idempotent pour une échéance donnée.
+
+Avant le premier déploiement contenant une évolution de schéma, synchronisez la
+base MySQL avec `npx prisma db push` après sauvegarde. Les déploiements Docker
+appliquent déjà le schéma au démarrage.

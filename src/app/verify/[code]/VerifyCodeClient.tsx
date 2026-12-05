@@ -62,11 +62,23 @@ export function VerifyCodeClient({
     targetName: string;
     verificationCode: string;
     createdAt: string;
+    status: "VALID" | "REVOKED";
+    holderRole: string | null;
     event: { title: string };
   } | null;
 }) {
   const { lang } = useLanguage();
   const v = TRANSLATIONS[lang].verifyPage;
+  const roleLabels: Record<string, string> = {
+    PARTICIPANT: TRANSLATIONS[lang].role.participant,
+    AUTHOR: TRANSLATIONS[lang].role.author,
+    SPEAKER: TRANSLATIONS[lang].role.speaker,
+    REVIEWER: TRANSLATIONS[lang].role.reviewer,
+    SCIENTIFIC_COMMITTEE: TRANSLATIONS[lang].role.scientificCommittee,
+    ORGANIZING_COMMITTEE: TRANSLATIONS[lang].role.organizingCommittee,
+    VOLUNTEER: TRANSLATIONS[lang].role.volunteer,
+    ATS: TRANSLATIONS[lang].role.ats,
+  };
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
@@ -87,13 +99,13 @@ export function VerifyCodeClient({
           </div>
 
           <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-            <img src="/logo-ubma.png" alt="Logo UBMA" className="w-11 h-11 object-contain" />
+            <img src="/logo-ubma-wide.png" alt="Logo UBMA" className="h-11 w-auto max-w-[190px] object-contain" />
             <p className="text-xs font-bold uppercase text-[#C8252C]">
               {TRANSLATIONS[lang].brandSub}
             </p>
           </div>
 
-          {!doc ? (
+          {!doc || doc.status === "REVOKED" ? (
             <div className="p-6 rounded-xl bg-[#FDF2F2] border border-[#C8252C]/40 text-center space-y-2">
               <XCircle className="w-12 h-12 text-[#C8252C] mx-auto" />
               <h1 className="text-xl font-bold text-[#A31B21]">{v.invalid}</h1>
@@ -125,6 +137,14 @@ export function VerifyCodeClient({
                   <dt className="text-slate-500">{v.event}</dt>
                   <dd className="font-semibold text-slate-900 text-end">{doc.event.title}</dd>
                 </div>
+                {doc.holderRole && (
+                  <div className="py-2.5 flex justify-between gap-4">
+                    <dt className="text-slate-500">{lang === "ar" ? "الدور" : lang === "en" ? "Role" : "Rôle"}</dt>
+                    <dd className="font-semibold text-slate-900 text-end">
+                      {roleLabels[doc.holderRole] || doc.holderRole}
+                    </dd>
+                  </div>
+                )}
                 <div className="py-2.5 flex justify-between gap-4">
                   <dt className="text-slate-500">{v.issuedAt}</dt>
                   <dd className="font-mono text-slate-700">

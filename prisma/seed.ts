@@ -8,6 +8,7 @@ import {
 } from "@prisma/client";
 import { generateSampleManuscriptPdf, generateReceiptPdf, generateBadgePdf } from "../src/lib/pdf";
 import { uploadBuffer } from "../src/lib/storage";
+import { generateOpaqueQrCode } from "../src/lib/qr";
 
 const prisma = new PrismaClient();
 
@@ -105,7 +106,7 @@ async function main() {
         code: spec.code,
         name: spec.name,
         nameEn: spec.nameEn,
-        logoPath: "public/logo-ubma.png",
+        logoPath: "public/logo-ubma-wide.png",
         signatoryName: spec.code === "FSI" ? "Pr. Mourad Boudiaf" : "Le Doyen de la Faculté",
         signatoryTitle: `Doyen — ${spec.code}`,
       },
@@ -1078,6 +1079,8 @@ async function main() {
       if (i <= 5) {
         const receiptCode = `REC-CIISD26-${String(i).padStart(3, "0")}`;
         const badgeCode = `BDG-CIISD26-${String(i).padStart(3, "0")}`;
+        const receiptQr = generateOpaqueQrCode("REC");
+        const badgeQr = generateOpaqueQrCode("BDG");
         const recBuf = await generateReceiptPdf({
           eventTitle: conf.title,
           participantName: fullName,
@@ -1099,7 +1102,7 @@ async function main() {
           affiliation,
           categoryLabel: category,
           verificationCode: badgeCode,
-          qrTargetUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/verify/${badgeCode}`,
+          qrTargetUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/verify/${badgeQr}`,
         });
         const bdgKey = `documents/${conf.id}/${badgeCode}.pdf`;
         await uploadBuffer(bdgKey, bdgBuf);
@@ -1112,6 +1115,9 @@ async function main() {
               targetName: fullName,
               targetEmail: email,
               verificationCode: receiptCode,
+              qrCode: receiptQr,
+              targetUserId: reg.userId,
+              holderRole: "PARTICIPANT",
               fileKey: recKey,
               registrationId: reg.id,
             },
@@ -1121,6 +1127,9 @@ async function main() {
               targetName: fullName,
               targetEmail: email,
               verificationCode: badgeCode,
+              qrCode: badgeQr,
+              targetUserId: reg.userId,
+              holderRole: "PARTICIPANT",
               fileKey: bdgKey,
               registrationId: reg.id,
             },
@@ -1505,6 +1514,7 @@ async function main() {
     },
   });
   const jsiaBadgeCode = `BDG-JSIA26-001`;
+  const jsiaBadgeQr = generateOpaqueQrCode("BDG");
   const jsiaBadgeBuf = await generateBadgePdf({
     eventTitle: finishedEvent.title,
     eventDates: `${pastStart.toLocaleDateString("fr-FR")} - ${pastEnd.toLocaleDateString("fr-FR")}`,
@@ -1513,7 +1523,7 @@ async function main() {
     affiliation: jsiaRegPresent.affiliation,
     categoryLabel: "STUDENT",
     verificationCode: jsiaBadgeCode,
-    qrTargetUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/verify/${jsiaBadgeCode}`,
+    qrTargetUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/verify/${jsiaBadgeQr}`,
   });
   await uploadBuffer(`documents/${finishedEvent.id}/${jsiaBadgeCode}.pdf`, jsiaBadgeBuf);
   await prisma.generatedDocument.create({
@@ -1523,6 +1533,9 @@ async function main() {
       targetName: jsiaRegPresent.fullName,
       targetEmail: jsiaRegPresent.email,
       verificationCode: jsiaBadgeCode,
+      qrCode: jsiaBadgeQr,
+      targetUserId: jsiaRegPresent.userId,
+      holderRole: "PARTICIPANT",
       fileKey: `documents/${finishedEvent.id}/${jsiaBadgeCode}.pdf`,
       registrationId: jsiaRegPresent.id,
     },
@@ -1581,6 +1594,35 @@ async function main() {
       reason: "Validation finale Rectorat (N3)",
       metadataJson: { slug: conf.slug, budgetCode: conf.budgetCode },
     },
+  });
+
+  const roleSeedSpecs = [
+    { type: "BADGE" as const, name: participantA1.name, email: participantA1.email, userId: participantA1.id, role: "PARTICIPANT", prefix: "PART" },
+    { type: "CERT_COMMUNICATION" as const, name: auteurExtEsi.name, email: auteurExtEsi.email, userId: auteurExtEsi.id, role: "AUTHOR", prefix: "AUTH" },
+    { type: "BADGE" as const, name: invited1.name, email: invited1.email, userId: null, role: "SPEAKER", prefix: "SPK" },
+    { type: "CERT_EVALUATOR" as const, name: evaluateurExt1.name, email: evaluateurExt1.email, userId: evaluateurExt1.id, role: "REVIEWER", prefix: "REV" },
+    { type: "CERT_ORGANIZING" as const, name: president.name, email: president.email, userId: president.id, role: "SCIENTIFIC_COMMITTEE", prefix: "COM" },
+    { type: "CERT_ORGANIZING" as const, name: tresorier.name, email: tresorier.email, userId: tresorier.id, role: "ORGANIZING_COMMITTEE", prefix: "ORG" },
+    { type: "CERT_VOLUNTEER" as const, name: benevole1.name, email: benevole1.email, userId: benevole1.id, role: "VOLUNTEER", prefix: "VOL" },
+    { type: "BADGE" as const, name: atsStaff.name, email: atsStaff.email, userId: atsStaff.id, role: "ATS", prefix: "ATS" },
+  ];
+
+  await prisma.generatedDocument.createMany({
+    data: roleSeedSpecs.map((spec) => {
+      const verificationCode = `${spec.prefix}-CIISD26-${spec.userId?.slice(-5).toUpperCase() || "EXT"}`;
+      return {
+        eventId: conf.id,
+        type: spec.type,
+        targetName: spec.name,
+        targetEmail: spec.email,
+        targetUserId: spec.userId,
+        holderRole: spec.role,
+        verificationCode,
+        qrCode: generateOpaqueQrCode(spec.prefix),
+        qrLanguage: "fr",
+        fileKey: `documents/${conf.id}/${verificationCode}.pdf`,
+      };
+    }),
   });
 
   console.log(

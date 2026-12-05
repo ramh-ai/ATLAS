@@ -98,7 +98,7 @@ export function MockGatewayClient({
       <div className="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
         <div className="bg-gradient-to-r from-[#00843D] to-[#C8252C] text-white px-6 py-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img src="/logo-ubma.png" alt="Logo UBMA" className="w-10 h-10 object-contain bg-white rounded-lg p-1 shrink-0" />
+            <img src="/logo-ubma-wide.png" alt="Logo UBMA" className="h-10 w-auto max-w-[170px] object-contain bg-white rounded-lg p-1 shrink-0" />
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                 Passerelle Simulée • {transaction.gateway}

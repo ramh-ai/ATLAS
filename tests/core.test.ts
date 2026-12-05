@@ -22,6 +22,30 @@ import {
   checkSubmissionNoticePeriod,
   isFinalValidationLevel,
 } from "@/lib/event-rules";
+import { generateOpaqueQrCode, verifyOpaqueQrCode } from "@/lib/qr";
+import { TRANSLATIONS } from "@/lib/i18n";
+
+describe("QR opaque + i18n parity", () => {
+  it("generates HMAC-verifiable opaque QR codes", () => {
+    const code = generateOpaqueQrCode("ATT");
+    expect(code).toMatch(/^ATT-[A-Za-z0-9_-]+-[A-Za-z0-9_-]{16}$/);
+    expect(verifyOpaqueQrCode(code)).toBe(true);
+    expect(verifyOpaqueQrCode(`${code.slice(0, -1)}x`)).toBe(false);
+  });
+
+  it("keeps identical top-level i18n keys in fr, en and ar", () => {
+    const flatten = (value: unknown, prefix = "", out = new Set<string>()) => {
+      if (value && typeof value === "object") {
+        for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+          flatten(child, prefix ? `${prefix}.${key}` : key, out);
+        }
+      } else if (prefix) out.add(prefix);
+      return out;
+    };
+    expect(flatten(TRANSLATIONS.en)).toEqual(flatten(TRANSLATIONS.fr));
+    expect(flatten(TRANSLATIONS.ar)).toEqual(flatten(TRANSLATIONS.fr));
+  });
+});
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 

@@ -126,18 +126,18 @@ export function AppShell({
   return (
     <div className="min-h-screen flex bg-white text-slate-900">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-72 lg:flex-col bg-white text-slate-900 border-e border-slate-200">
-        <div className="h-1.5 w-full flex">
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-72 lg:shrink-0 lg:self-start lg:flex-col bg-white text-slate-900 border-e border-slate-200">
+        <div className="h-1.5 w-full flex shrink-0">
           <div className="flex-1 bg-[#00843D]" />
           <div className="flex-1 bg-white" />
           <div className="flex-1 bg-[#C8252C]" />
         </div>
-        <div className="p-4 border-b border-slate-200">
+        <div className="shrink-0 p-4 border-b border-slate-200">
           <Link href="/" className="flex items-center gap-3">
             <img
-              src="/logo-ubma.png"
+              src="/logo-ubma-wide.png"
               alt="Logo Université Badji Mokhtar Annaba"
-              className="w-12 h-12 object-contain shrink-0"
+              className="h-12 w-auto max-w-[190px] object-contain shrink-0"
             />
             <div className="min-w-0">
               <span className="text-[11px] font-bold tracking-wider uppercase text-[#C8252C] block truncate">
@@ -150,7 +150,7 @@ export function AppShell({
           </Link>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Navigation principale">
+        <nav className="min-h-0 flex-1 overflow-y-auto p-3 space-y-1" aria-label="Navigation principale">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active =
@@ -173,7 +173,7 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 bg-[#FAFAFA]">
+        <div className="shrink-0 p-4 border-t border-slate-200 bg-[#FAFAFA]">
           <p className="text-sm font-semibold text-slate-900 truncate">{user.name}</p>
           <p className="text-xs text-slate-600 truncate">{user.affiliation}</p>
           <span className="inline-block mt-2 px-2 py-0.5 text-[11px] font-semibold rounded bg-[#FDF2F2] text-[#C8252C] border border-[#C8252C]/30">
@@ -194,15 +194,15 @@ export function AppShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-slate-950/50" onClick={() => setMobileOpen(false)} />
-          <aside className="relative w-72 max-w-[85vw] bg-white text-slate-900 flex flex-col z-10 border-e border-slate-200">
-            <div className="h-1.5 w-full flex">
+          <aside className="relative h-dvh min-h-0 w-72 max-w-[85vw] shrink-0 bg-white text-slate-900 flex flex-col z-10 border-e border-slate-200">
+            <div className="h-1.5 w-full flex shrink-0">
               <div className="flex-1 bg-[#00843D]" />
               <div className="flex-1 bg-white" />
               <div className="flex-1 bg-[#C8252C]" />
             </div>
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div className="shrink-0 p-4 border-b border-slate-200 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <img src="/logo-ubma.png" alt="Logo UBMA" className="w-8 h-8 object-contain" />
+                <img src="/logo-ubma-wide.png" alt="Logo UBMA" className="h-10 w-auto max-w-[150px] object-contain" />
                 <span className="font-extrabold text-[#00843D]">PUI – R6</span>
               </div>
               <button
@@ -214,7 +214,7 @@ export function AppShell({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+            <nav className="min-h-0 flex-1 overflow-y-auto p-3 space-y-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
@@ -233,7 +233,7 @@ export function AppShell({
                 );
               })}
             </nav>
-            <div className="p-4 border-t border-slate-200">
+            <div className="shrink-0 p-4 border-t border-slate-200">
               <p className="text-sm font-semibold text-slate-900">{user.name}</p>
               <p className="text-xs text-slate-600">{ROLE_BADGE_LABELS[user.globalRole] || user.globalRole}</p>
               <button

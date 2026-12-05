@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/components/LanguageProvider";
 import { TRANSLATIONS } from "@/lib/i18n";
@@ -11,7 +12,7 @@ import {
   ClipboardCheck,
   ExternalLink,
   EyeOff,
-  GraduationCap,
+  LogIn,
   MapPin,
   QrCode,
 } from "lucide-react";
@@ -38,7 +39,7 @@ export function HomeClient({
   isLoggedIn: boolean;
   publishedEvents: HomeEvent[];
 }) {
-  const { lang } = useLanguage();
+  const { lang, theme } = useLanguage();
   const t = TRANSLATIONS[lang];
   const h = t.home;
   const dateLocale = lang === "en" ? "en-GB" : lang === "ar" ? "ar-DZ" : "fr-FR";
@@ -49,11 +50,18 @@ export function HomeClient({
       <header className="sticky top-0 z-30 border-b border-[#BEC9BF] bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
           <Link href="/" className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#005030] text-white">
-              <GraduationCap className="h-5 w-5" aria-hidden="true" />
-            </span>
+            <Image
+              src={theme === "dark" ? "/logo-ubma-wide.png" : "/logo-ubma.png"}
+              alt="Université Badji Mokhtar Annaba"
+              width={theme === "dark" ? 517 : 738}
+              height={theme === "dark" ? 150 : 414}
+              priority
+              className="h-11 w-auto shrink-0 object-contain"
+            />
             <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-semibold text-[#181D19]">{universityName}</span>
+              {theme === "light" && (
+                <span className="font-semibold text-[#181D19]">{universityName}</span>
+              )}
               <span className="rounded-full border border-[#BEC9BF] bg-[#F1F5EF] px-2.5 py-0.5 font-mono text-xs text-[#3F4942]">
                 PUI – R6
               </span>
@@ -78,8 +86,23 @@ export function HomeClient({
             </Link>
             <Link
               href={isLoggedIn ? "/dashboard" : "/login"}
-              className="inline-flex items-center justify-center rounded-md bg-[#005030] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#003921] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005030]"
+              className={`inline-flex items-center justify-center gap-2 rounded-md border px-5 py-2.5 text-sm font-bold text-white shadow-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005030] ${
+                theme === "dark"
+                  ? "border-[#00843D] bg-[#00843D] hover:bg-[#00662F]"
+                  : "border-[#005030] bg-[#005030] hover:bg-[#003921]"
+              }`}
             >
+              {isLoggedIn ? (
+                <ArrowRight
+                  className={`h-4 w-4 ${lang === "ar" ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              ) : (
+                <LogIn
+                  className={`h-4 w-4 ${lang === "ar" ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              )}
               {isLoggedIn ? t.mySpace : t.login}
             </Link>
           </nav>

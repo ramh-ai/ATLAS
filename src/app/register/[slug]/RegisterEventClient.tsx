@@ -130,7 +130,7 @@ export function RegisterEventClient({
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <img src="/logo-ubma.png" alt="Logo UBMA" className="w-9 h-9 object-contain" />
+            <img src="/logo-ubma-wide.png" alt="Logo UBMA" className="h-9 w-auto max-w-[160px] object-contain" />
             <Link
               href={`/events/${event.slug}`}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00843D] hover:underline"

@@ -170,6 +170,11 @@ enum DocumentType {
   CERT_VOLUNTEER
 }
 
+enum DocumentStatus {
+  VALID
+  REVOKED
+}
+
 enum CalendarEntryType {
   HOLIDAY
   VACATION
@@ -337,6 +342,7 @@ model Event {
   feeListenerOnline      Float                @default(1500)
   feeStudentOnline       Float                @default(500)
   paymentDeadlineDays    Int                  @default(15)
+  rg08ReminderSentFor    DateTime?
   accommodationQuota     Int                  @default(0)
   programmeJson          Json?
   calendarWarningsJson   Json?
@@ -616,6 +622,15 @@ model GeneratedDocument {
   targetName         String        @db.VarChar(191)
   targetEmail        String?       @db.VarChar(191)
   verificationCode   String        @unique @db.VarChar(191)
+  qrCode             String?       @unique @db.VarChar(191)
+  qrIssuedAt         DateTime      @default(now())
+  status             DocumentStatus @default(VALID)
+  revokedAt          DateTime?
+  revokeReason       String?       @db.Text
+  scansCount         Int           @default(0)
+  targetUserId       String?       @db.VarChar(191)
+  holderRole         String?       @db.VarChar(50)
+  qrLanguage         String        @default("fr") @db.VarChar(10)
   fileKey            String        @db.VarChar(255)
   registrationId     String?
   registration       Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)

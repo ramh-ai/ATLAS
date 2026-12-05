@@ -35,6 +35,7 @@ export default async function DashboardPage() {
     myAssignmentsCount,
     registrationsCount,
     recentEvents,
+    faculties,
     settings,
   ] = await Promise.all([
     prisma.event.count(),
@@ -47,12 +48,15 @@ export default async function DashboardPage() {
     }),
     prisma.registration.count(),
     prisma.event.findMany({
-      take: 6,
       orderBy: { updatedAt: "desc" },
       include: {
         organizer: { select: { name: true } },
         _count: { select: { submissions: true, registrations: true } },
       },
+    }),
+    prisma.faculty.findMany({
+      orderBy: [{ createdAt: "asc" }, { code: "asc" }],
+      select: { id: true, code: true, name: true, nameEn: true, nameAr: true },
     }),
     getSystemSettings(),
   ]);
@@ -95,6 +99,7 @@ export default async function DashboardPage() {
       myAssignmentsCount={myAssignmentsCount}
       registrationsCount={registrationsCount}
       recentEvents={JSON.parse(JSON.stringify(recentEvents))}
+      faculties={JSON.parse(JSON.stringify(faculties))}
       organizerMetrics={JSON.parse(JSON.stringify(organizerMetrics))}
       facultyDashboard={JSON.parse(JSON.stringify(facultyDashboard))}
       rectorateDashboard={JSON.parse(JSON.stringify(rectorateDashboard))}

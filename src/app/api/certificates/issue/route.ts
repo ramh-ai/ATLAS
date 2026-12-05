@@ -9,6 +9,7 @@ import { getSystemSettings } from "@/lib/settings";
 import { uploadBuffer } from "@/lib/storage";
 import { notifyUserAndEmail } from "@/lib/email";
 import { recordAudit } from "@/lib/audit";
+import { generateOpaqueQrCode } from "@/lib/qr";
 
 const issueSchema = z.object({
   certificateType: z
@@ -99,6 +100,7 @@ export async function POST(req: NextRequest) {
     }
 
     const code = generateRandomVerifyCode();
+    const qrCode = generateOpaqueQrCode("ATT");
     const issuedAt = new Date();
     const facultyName = reg.event.faculty?.name || reg.event.organizingEntityType;
     const signatoryName =
@@ -133,7 +135,7 @@ export async function POST(req: NextRequest) {
       verificationCode: code,
       signatoryName,
       signatoryTitle,
-      verifyUrl: `${appUrl}/verify/${code}`,
+      verifyUrl: `${appUrl}/verify/${qrCode}`,
     });
 
     const fileKey = `documents/${reg.eventId}/${code}.pdf`;
@@ -146,6 +148,10 @@ export async function POST(req: NextRequest) {
         targetName: reg.fullName,
         targetEmail: reg.email.toLowerCase(),
         verificationCode: code,
+        qrCode,
+        targetUserId: reg.userId,
+        holderRole: "PARTICIPANT",
+        qrLanguage: "fr",
         fileKey,
         registrationId: reg.id,
         metadataJson: {
@@ -236,6 +242,7 @@ export async function POST(req: NextRequest) {
     if (existing) return NextResponse.json({ document: existing, alreadyIssued: true });
 
     const code = generateRandomVerifyCode();
+    const qrCode = generateOpaqueQrCode("ATT");
     const issuedAt = new Date();
     const facultyName = sub.event.faculty?.name || sub.event.organizingEntityType;
     const signatoryName =
@@ -263,7 +270,7 @@ export async function POST(req: NextRequest) {
       verificationCode: code,
       signatoryName,
       signatoryTitle,
-      verifyUrl: `${appUrl}/verify/${code}`,
+      verifyUrl: `${appUrl}/verify/${qrCode}`,
     });
 
     const fileKey = `documents/${sub.eventId}/${code}.pdf`;
@@ -276,6 +283,10 @@ export async function POST(req: NextRequest) {
         targetName: sub.submittingUser.name,
         targetEmail: sub.submittingUser.email.toLowerCase(),
         verificationCode: code,
+        qrCode,
+        targetUserId: sub.submittingUserId,
+        holderRole: "AUTHOR",
+        qrLanguage: "fr",
         fileKey,
         submissionId: sub.id,
         sessionId: heldPresentation.sessionId,
@@ -361,6 +372,7 @@ export async function POST(req: NextRequest) {
     if (existing) return NextResponse.json({ document: existing, alreadyIssued: true });
 
     const code = generateRandomVerifyCode();
+    const qrCode = generateOpaqueQrCode("ATT");
     const issuedAt = new Date();
     const facultyName = member.event.faculty?.name || member.event.organizingEntityType;
     const signatoryName =
@@ -387,7 +399,7 @@ export async function POST(req: NextRequest) {
       verificationCode: code,
       signatoryName,
       signatoryTitle,
-      verifyUrl: `${appUrl}/verify/${code}`,
+      verifyUrl: `${appUrl}/verify/${qrCode}`,
     });
 
     const fileKey = `documents/${member.eventId}/${code}.pdf`;
@@ -400,6 +412,10 @@ export async function POST(req: NextRequest) {
         targetName: member.name,
         targetEmail: member.email.toLowerCase(),
         verificationCode: code,
+        qrCode,
+        targetUserId: member.userId,
+        holderRole: "REVIEWER",
+        qrLanguage: "fr",
         fileKey,
         committeeMemberId: member.id,
         metadataJson: { assignmentsCount: member.assignments.length, facultyName },
@@ -466,6 +482,7 @@ export async function POST(req: NextRequest) {
     if (existing) return NextResponse.json({ document: existing, alreadyIssued: true });
 
     const code = generateRandomVerifyCode();
+    const qrCode = generateOpaqueQrCode("ATT");
     const issuedAt = new Date();
     const facultyName = orgMember.event.faculty?.name || orgMember.event.organizingEntityType;
     const signatoryName =
@@ -503,7 +520,7 @@ export async function POST(req: NextRequest) {
       verificationCode: code,
       signatoryName,
       signatoryTitle,
-      verifyUrl: `${appUrl}/verify/${code}`,
+      verifyUrl: `${appUrl}/verify/${qrCode}`,
     });
 
     const fileKey = `documents/${orgMember.eventId}/${code}.pdf`;
@@ -516,6 +533,10 @@ export async function POST(req: NextRequest) {
         targetName: orgMember.name,
         targetEmail: orgMember.email.toLowerCase(),
         verificationCode: code,
+        qrCode,
+        targetUserId: orgMember.userId,
+        holderRole: d.certificateType === "CERT_VOLUNTEER" ? "VOLUNTEER" : "ORGANIZING_COMMITTEE",
+        qrLanguage: "fr",
         fileKey,
         organizingMemberId: orgMember.id,
         metadataJson: { role: orgMember.role, facultyName },

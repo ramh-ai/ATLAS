@@ -5,6 +5,7 @@ import { generateBadgePdf, generateReceiptPdf } from "@/lib/pdf";
 import { uploadBuffer } from "@/lib/storage";
 import { notifyUserAndEmail } from "@/lib/email";
 import { recordAudit } from "@/lib/audit";
+import { generateOpaqueQrCode } from "@/lib/qr";
 
 const webhookSchema = z.object({
   idempotencyKey: z.string().min(4),
@@ -137,6 +138,7 @@ export async function POST(req: NextRequest) {
 
     if (!hasReceipt) {
       const receiptCode = `REC-${reg.event.slug.toUpperCase().slice(0, 8)}-${reg.id.slice(-5).toUpperCase()}`;
+      const qrCode = generateOpaqueQrCode("REC");
       const recBuf = await generateReceiptPdf({
         eventTitle: reg.event.title,
         participantName: reg.fullName,
@@ -156,6 +158,10 @@ export async function POST(req: NextRequest) {
           targetName: reg.fullName,
           targetEmail: reg.email,
           verificationCode: receiptCode,
+          qrCode,
+          targetUserId: reg.userId,
+          holderRole: "PARTICIPANT",
+          qrLanguage: "fr",
           fileKey: recKey,
           registrationId: reg.id,
         },
@@ -164,6 +170,7 @@ export async function POST(req: NextRequest) {
 
     if (!hasBadge) {
       const badgeCode = `BDG-${reg.event.slug.toUpperCase().slice(0, 8)}-${reg.id.slice(-5).toUpperCase()}`;
+      const qrCode = generateOpaqueQrCode("BDG");
       const bdgBuf = await generateBadgePdf({
         eventTitle: reg.event.title,
         eventDates: `${new Date(reg.event.startDate).toLocaleDateString("fr-FR")} - ${new Date(
@@ -174,7 +181,7 @@ export async function POST(req: NextRequest) {
         affiliation: reg.affiliation,
         categoryLabel: reg.category,
         verificationCode: badgeCode,
-        qrTargetUrl: `${appUrl}/verify/${badgeCode}`,
+        qrTargetUrl: `${appUrl}/verify/${qrCode}`,
       });
       const bdgKey = `documents/${reg.eventId}/${badgeCode}.pdf`;
       await uploadBuffer(bdgKey, bdgBuf, "application/pdf");
@@ -185,6 +192,10 @@ export async function POST(req: NextRequest) {
           targetName: reg.fullName,
           targetEmail: reg.email,
           verificationCode: badgeCode,
+          qrCode,
+          targetUserId: reg.userId,
+          holderRole: "PARTICIPANT",
+          qrLanguage: "fr",
           fileKey: bdgKey,
           registrationId: reg.id,
         },

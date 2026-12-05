@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Camera, QrCode, CheckCircle2, XCircle, Award, StopCircle } from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
+import { TRANSLATIONS } from "@/lib/i18n";
 
 interface PaidReg {
   id: string;
@@ -20,6 +22,8 @@ interface PaidReg {
 
 export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const t = TRANSLATIONS[lang].scan;
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [scanResult, setScanResult] = useState<{
@@ -80,7 +84,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
       }
     } catch {
       setCameraError(
-        "Caméra indisponible ou permission refusée — utilisez la saisie manuelle ou le bouton de scan rapide ci-dessous."
+        t.cameraUnavailable
       );
     }
   }
@@ -147,7 +151,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <QrCode className="w-5 h-5 text-[#00843D]" />
-              Scanner un badge QR
+              {t.title}
             </h2>
             {!cameraActive ? (
               <button
@@ -156,7 +160,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00843D] text-white text-xs font-semibold cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" />
-                Activer caméra
+                {t.activateCamera}
               </button>
             ) : (
               <button
@@ -165,7 +169,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#C8252C] text-white text-xs font-semibold cursor-pointer"
               >
                 <StopCircle className="w-3.5 h-3.5" />
-                Arrêter
+                {t.stopCamera}
               </button>
             )}
           </div>
@@ -185,7 +189,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
             className="space-y-2.5"
           >
             <label className="block text-xs font-semibold text-slate-700">
-              Code badge ou URL QR (ex: BDG-CIISD26-001)
+              {t.codeLabel}
             </label>
             <div className="flex gap-2">
               <input
@@ -200,7 +204,7 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
                 disabled={loading}
                 className="px-4 py-2.5 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
               >
-                Valider
+                {t.validate}
               </button>
             </div>
           </form>

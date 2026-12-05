@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell, type ShellUser } from "@/components/AppShell";
@@ -112,8 +112,16 @@ interface DashboardProps {
     titleAr: string | null;
     status: string;
     type: string;
+    facultyId: string | null;
     organizer: { name: string };
     _count: { submissions: number; registrations: number };
+  }>;
+  faculties: Array<{
+    id: string;
+    code: string;
+    name: string;
+    nameEn: string | null;
+    nameAr: string | null;
   }>;
   organizerMetrics: OrganizerMetric[];
   facultyDashboard: FacultyDashboardData | null;
@@ -123,12 +131,24 @@ interface DashboardProps {
 
 export function DashboardClient(props: DashboardProps) {
   const router = useRouter();
-  const { lang } = useLanguage();
+  const { lang, dir } = useLanguage();
   const d = TRANSLATIONS[lang].dashboard;
 
+  const [eventTypeFilter, setEventTypeFilter] = useState("");
+  const [facultyFilter, setFacultyFilter] = useState("");
   const [settings, setSettings] = useState<SettingsData>(props.systemSettings);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
+  const eventTypes = Object.keys(d.eventTypeLabels) as Array<keyof typeof d.eventTypeLabels>;
+  const filteredEvents = useMemo(
+    () =>
+      props.recentEvents.filter(
+        (event) =>
+          (!eventTypeFilter || event.type === eventTypeFilter) &&
+          (!facultyFilter || event.facultyId === facultyFilter)
+      ),
+    [props.recentEvents, eventTypeFilter, facultyFilter]
+  );
 
   async function saveSettings(e: React.FormEvent) {
     e.preventDefault();
@@ -476,8 +496,98 @@ export function DashboardClient(props: DashboardProps) {
                 </Link>
               )}
             </div>
+            <div className="px-5 py-3 border-b border-slate-100 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-500">{d.eventTypeFilters}</span>
+                {(eventTypeFilter || facultyFilter) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEventTypeFilter("");
+                      setFacultyFilter("");
+                    }}
+                    className="text-[11px] font-semibold text-[#00662F] hover:underline"
+                  >
+                    {d.clearFilters}
+                  </button>
+                )}
+              </div>
+              <div
+                role="group"
+                aria-label={d.eventTypeFilters}
+                dir={dir}
+                className="overflow-x-auto"
+              >
+                <div className="flex w-max flex-nowrap gap-1.5">
+                  {eventTypes.map((type) => {
+                    const selected = eventTypeFilter === type;
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        aria-label={d.eventTypeLabels[type]}
+                        aria-pressed={selected}
+                        title={d.eventTypeLabels[type]}
+                        onClick={() => setEventTypeFilter(selected ? "" : type)}
+                        className={`inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-md border px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00843D] ${
+                          selected
+                            ? "border-[#00843D] bg-[#EBF7F0] text-[#00662F]"
+                            : "border-slate-200 bg-white text-slate-500 hover:border-[#00843D]/50 hover:text-[#00662F]"
+                        }`}
+                      >
+                        {d.eventTypeLabels[type]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <span className="block text-[11px] font-semibold text-slate-500">{d.facultyFilters}</span>
+              <div
+                role="group"
+                aria-label={d.facultyFilters}
+                dir={dir}
+                className="overflow-x-auto"
+              >
+                <div className="flex w-max flex-nowrap gap-1.5">
+                  {props.faculties.slice(0, 8).map((faculty, index) => {
+                    const selected = facultyFilter === faculty.id;
+                    const name =
+                      lang === "ar"
+                        ? faculty.nameAr || faculty.name
+                        : lang === "en"
+                          ? faculty.nameEn || faculty.name
+                          : faculty.name;
+                    const facultyNumber = new Intl.NumberFormat(lang).format(index + 1);
+                    const label = `${d.facultyLabel} ${facultyNumber} — ${name}`;
+                    return (
+                      <button
+                        key={faculty.id}
+                        type="button"
+                        aria-label={label}
+                        aria-pressed={selected}
+                        title={label}
+                        onClick={() => setFacultyFilter(selected ? "" : faculty.id)}
+                        className={`inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-md border px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00843D] ${
+                          selected
+                            ? "border-[#00843D] bg-[#EBF7F0] text-[#00662F]"
+                            : "border-slate-200 bg-white text-slate-500 hover:border-[#00843D]/50 hover:text-[#00662F]"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-500" aria-live="polite">
+                {d.matchingResults}: {filteredEvents.length}
+              </p>
+            </div>
             <div className="divide-y divide-slate-100">
-              {props.recentEvents.map((ev) => {
+              {filteredEvents.length === 0 && (
+                <p className="p-4 text-sm text-slate-500">{d.noMatchingEvents}</p>
+              )}
+              {filteredEvents.map((ev) => {
                 const evTitle =
                   lang === "en" && ev.titleEn
                     ? ev.titleEn

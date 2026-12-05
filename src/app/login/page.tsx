@@ -119,9 +119,9 @@ export default function LoginPage() {
             <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-[#00843D] shadow-sm p-6 sm:p-8">
               <div className="mb-6 flex items-center gap-3">
                 <img
-                  src="/logo-ubma.png"
+                  src="/logo-ubma-wide.png"
                   alt="Logo Université Badji Mokhtar Annaba"
-                  className="w-14 h-14 object-contain shrink-0"
+                  className="h-14 w-auto max-w-[180px] object-contain shrink-0"
                 />
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-[#C8252C]">

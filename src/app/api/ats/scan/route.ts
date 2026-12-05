@@ -3,16 +3,11 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { canScanBadgesForEvent, forbiddenResponse, requireAuth } from "@/lib/rbac";
 import { recordAudit } from "@/lib/audit";
+import { extractQrCode } from "@/lib/qr";
 
 const scanSchema = z.object({
   code: z.string().min(3, "Code QR requis"),
 });
-
-function extractVerificationCode(raw: string): string {
-  const trimmed = raw.trim();
-  const match = trimmed.match(/\/verify\/([^/?#]+)/i);
-  return match ? match[1] : trimmed;
-}
 
 export async function POST(req: NextRequest) {
   const auth = await requireAuth();
@@ -24,22 +19,38 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Code QR invalide." }, { status: 400 });
   }
 
-  const code = extractVerificationCode(parsed.data.code);
+  const code = extractQrCode(parsed.data.code);
 
-  const doc = await prisma.generatedDocument.findUnique({
-    where: { verificationCode: code },
+  const doc = await prisma.generatedDocument.findFirst({
+    where: { OR: [{ verificationCode: code }, { qrCode: code }] },
     include: {
       event: { select: { id: true, title: true, slug: true } },
       registration: true,
     },
   });
 
-  if (!doc || !doc.registration) {
-    if (!(await canScanBadgesForEvent(auth.user))) {
-      return forbiddenResponse("Seul le personnel ATS (A3), l'organisateur ou un bénévole peut scanner les badges.");
-    }
+  if (!doc) {
     return NextResponse.json(
       { valid: false, error: `Badge introuvable pour le code "${code}".` },
+      { status: 404 }
+    );
+  }
+
+  if (doc.status === "REVOKED") {
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "ATS_QR_SCAN_REVOKED",
+      entityType: "GeneratedDocument",
+      entityId: doc.id,
+      reason: doc.revokeReason,
+      metadata: { eventId: doc.eventId },
+    });
+    return NextResponse.json({ valid: false, error: "Ce QR a été révoqué." }, { status: 410 });
+  }
+
+  if (!doc.registration) {
+    return NextResponse.json(
+      { valid: false, error: `Ce document n'est pas un badge d'inscription pour le code "${code}".` },
       { status: 404 }
     );
   }
@@ -49,6 +60,10 @@ export async function POST(req: NextRequest) {
   }
 
   const reg = doc.registration;
+  await prisma.generatedDocument.update({
+    where: { id: doc.id },
+    data: { scansCount: { increment: 1 } },
+  });
   if (reg.paymentStatus !== "PAID") {
     return NextResponse.json(
       {

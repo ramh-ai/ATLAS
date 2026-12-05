@@ -721,7 +721,7 @@ export async function generateTypedCertificatePdf(params: {
     ministryHeader: "Ministère de l'Enseignement Supérieur et de la Recherche Scientifique",
     universityName: "Université Badji Mokhtar – Annaba",
     facultyName: params.affiliation,
-    facultyLogoPath: "public/logo-ubma.png",
+    facultyLogoPath: "public/logo-ubma-wide.png",
     certificateTitle: params.certificateTitle,
     recipientName: params.recipientName,
     roleLabel: params.bodyStatement,
