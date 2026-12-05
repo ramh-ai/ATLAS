@@ -8,14 +8,14 @@ datasource db {
 }
 
 enum GlobalRole {
-  A1        // Étudiant / Participant
-  A2        // Enseignant-chercheur / Organisateur
-  A3        // Personnel ATS (scan badges, inscriptions)
-  N1        // Chef de département
-  N2        // Doyen de faculté (validation N2)
-  N3        // Rectorat (validation finale N3)
-  N4        // Directeur de laboratoire (mêmes droits qu'organisateur)
-  EXTERNAL  // Membre externe ou auteur externe
+  A1 // Étudiant / Participant
+  A2 // Enseignant-chercheur / Organisateur
+  A3 // Personnel ATS (scan badges, inscriptions)
+  N1 // Chef de département
+  N2 // Doyen de faculté (validation N2)
+  N3 // Rectorat (validation finale N3)
+  N4 // Directeur de laboratoire (mêmes droits qu'organisateur)
+  EXTERNAL // Membre externe ou auteur externe
 }
 
 enum EventType {
@@ -289,17 +289,19 @@ model User {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
-  organizedEvents       Event[]                     @relation("EventOrganizer")
-  validations           Validation[]
-  committeeRoles        CommitteeMember[]
-  organizingCommittees  OrganizingCommitteeMember[]
-  submissions           Submission[]                @relation("SubmissionAuthor")
-  decisionsMade         Submission[]                @relation("SubmissionDecider")
-  registrations         Registration[]              @relation("RegistrationUser")
-  checkIns              Registration[]              @relation("RegistrationChecker")
-  sessionsChaired       Session[]                   @relation("SessionChair")
-  auditLogs             AuditLog[]
-  notifications         Notification[]
+  organizedEvents      Event[]                     @relation("EventOrganizer")
+  validations          Validation[]
+  committeeRoles       CommitteeMember[]
+  organizingCommittees OrganizingCommitteeMember[]
+  submissions          Submission[]                @relation("SubmissionAuthor")
+  decisionsMade        Submission[]                @relation("SubmissionDecider")
+  registrations        Registration[]              @relation("RegistrationUser")
+  checkIns             Registration[]              @relation("RegistrationChecker")
+  sessionsChaired      Session[]                   @relation("SessionChair")
+  savedEvents          SavedEvent[]
+  savedSubmissions     SavedSubmission[]
+  auditLogs            AuditLog[]
+  notifications        Notification[]
 }
 
 model Event {
@@ -371,6 +373,7 @@ model Event {
   invitedSpeakers     InvitedSpeaker[]
   registrations       Registration[]
   documents           GeneratedDocument[]
+  savedBy             SavedEvent[]
 }
 
 model Validation {
@@ -475,6 +478,31 @@ model Submission {
   reviews              Review[]
   documents            GeneratedDocument[]
   sessionPresentations SessionPresentation[]
+  savedBy              SavedSubmission[]
+}
+
+model SavedEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, eventId])
+  @@index([userId, createdAt])
+}
+
+model SavedSubmission {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@unique([userId, submissionId])
+  @@index([userId, createdAt])
 }
 
 model ReviewAssignment {
@@ -615,32 +643,32 @@ model PaymentTransaction {
 }
 
 model GeneratedDocument {
-  id                 String        @id @default(cuid())
+  id                 String         @id @default(cuid())
   eventId            String
-  event              Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event              Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
   type               DocumentType
-  targetName         String        @db.VarChar(191)
-  targetEmail        String?       @db.VarChar(191)
-  verificationCode   String        @unique @db.VarChar(191)
-  qrCode             String?       @unique @db.VarChar(191)
-  qrIssuedAt         DateTime      @default(now())
+  targetName         String         @db.VarChar(191)
+  targetEmail        String?        @db.VarChar(191)
+  verificationCode   String         @unique @db.VarChar(191)
+  qrCode             String?        @unique @db.VarChar(191)
+  qrIssuedAt         DateTime       @default(now())
   status             DocumentStatus @default(VALID)
   revokedAt          DateTime?
-  revokeReason       String?       @db.Text
-  scansCount         Int           @default(0)
-  targetUserId       String?       @db.VarChar(191)
-  holderRole         String?       @db.VarChar(50)
-  qrLanguage         String        @default("fr") @db.VarChar(10)
-  fileKey            String        @db.VarChar(255)
+  revokeReason       String?        @db.Text
+  scansCount         Int            @default(0)
+  targetUserId       String?        @db.VarChar(191)
+  holderRole         String?        @db.VarChar(50)
+  qrLanguage         String         @default("fr") @db.VarChar(10)
+  fileKey            String         @db.VarChar(255)
   registrationId     String?
-  registration       Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  registration       Registration?  @relation(fields: [registrationId], references: [id], onDelete: SetNull)
   submissionId       String?
-  submission         Submission?   @relation(fields: [submissionId], references: [id], onDelete: SetNull)
-  sessionId          String?       @db.VarChar(191)
-  committeeMemberId  String?       @db.VarChar(191)
-  organizingMemberId String?       @db.VarChar(191)
+  submission         Submission?    @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+  sessionId          String?        @db.VarChar(191)
+  committeeMemberId  String?        @db.VarChar(191)
+  organizingMemberId String?        @db.VarChar(191)
   metadataJson       Json?
-  createdAt          DateTime      @default(now())
+  createdAt          DateTime       @default(now())
 }
 
 model AuditLog {

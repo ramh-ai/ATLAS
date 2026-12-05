@@ -298,6 +298,108 @@ describe("4. Live HTTP Integration: RBAC, N2→N3 workflow, Payment Idempotency 
     expect(r2.status).toBe(403);
   });
 
+  it("checks in only paid badge QR codes and remains idempotent for legacy QR values", async () => {
+    const ping = await fetch(`${BASE_URL}/api/referentials`);
+    if (!ping.ok) return;
+
+    const { prisma } = await import("@/lib/prisma");
+    const atsCookie = await loginAs("ats@univ.dz");
+    const event = await prisma.event.findUnique({
+      where: { slug: "jsia-2026" },
+      select: { id: true },
+    });
+    expect(event).toBeTruthy();
+    if (!event) return;
+
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let registrationId: string | null = null;
+    try {
+      const registration = await prisma.registration.create({
+        data: {
+          eventId: event.id,
+          fullName: "QR scan integration test",
+          email: `qr-scan-${suffix}@example.test`,
+          affiliation: "Integration test",
+          category: "STUDENT",
+          feeAmount: 1000,
+          paymentStatus: "PAID",
+          transactionRef: `QR-${suffix}`,
+          idempotencyKey: `qr-scan-${suffix}`,
+          paidAt: new Date(),
+          gdprConsent: true,
+          gdprConsentAt: new Date(),
+        },
+      });
+      registrationId = registration.id;
+
+      const badgeCode = `BDG-TEST-${suffix}`;
+      const legacyQrCode = `legacy-badge-${suffix}`;
+      await prisma.generatedDocument.create({
+        data: {
+          eventId: event.id,
+          type: "BADGE",
+          targetName: registration.fullName,
+          verificationCode: badgeCode,
+          qrCode: legacyQrCode,
+          fileKey: `test/${badgeCode}.pdf`,
+          registrationId: registration.id,
+        },
+      });
+      await prisma.generatedDocument.create({
+        data: {
+          eventId: event.id,
+          type: "RECEIPT",
+          targetName: registration.fullName,
+          verificationCode: `REC-TEST-${suffix}`,
+          qrCode: `legacy-receipt-${suffix}`,
+          fileKey: `test/REC-TEST-${suffix}.pdf`,
+          registrationId: registration.id,
+        },
+      });
+
+      const receiptScan = await fetch(`${BASE_URL}/api/ats/scan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: atsCookie },
+        body: JSON.stringify({ code: `https://old-host.example/verify/legacy-receipt-${suffix}` }),
+      });
+      expect(receiptScan.status).toBe(400);
+
+      const badgeScan = () =>
+        fetch(`${BASE_URL}/api/ats/scan`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Cookie: atsCookie },
+          body: JSON.stringify({ code: `https://old-host.example/verify/${legacyQrCode}` }),
+        });
+      const firstScan = await badgeScan();
+      expect(firstScan.status).toBe(200);
+      const firstResult = (await firstScan.json()) as {
+        valid: boolean;
+        alreadyCheckedIn: boolean;
+        registration: { checkedInAt: string | null };
+      };
+      expect(firstResult.valid).toBe(true);
+      expect(firstResult.alreadyCheckedIn).toBe(false);
+      expect(firstResult.registration.checkedInAt).toBeTruthy();
+
+      const publicVerify = await fetch(`${BASE_URL}/api/verify/${legacyQrCode}`);
+      expect(publicVerify.status).toBe(200);
+      expect((await publicVerify.json()).valid).toBe(true);
+      const publicVerifyPage = await fetch(`${BASE_URL}/verify/${legacyQrCode}`);
+      expect(publicVerifyPage.status).toBe(200);
+      expect(await publicVerifyPage.text()).toContain("Authenticité confirmée");
+
+      const secondScan = await badgeScan();
+      expect(secondScan.status).toBe(200);
+      expect((await secondScan.json()).alreadyCheckedIn).toBe(true);
+    } finally {
+      if (registrationId) {
+        await prisma.auditLog.deleteMany({ where: { entityId: registrationId } });
+        await prisma.generatedDocument.deleteMany({ where: { registrationId } });
+        await prisma.registration.delete({ where: { id: registrationId } });
+      }
+    }
+  });
+
   it("blocks RG-14 late international conference (60 days) and enforces N1_N4 -> N2 -> N3 order", async () => {
     const n4Cookie = await loginAs("directeur.labo@univ.dz");
     const n1Cookie = await loginAs("departement@univ.dz");
@@ -636,6 +738,35 @@ describe("M6 Certificates End-to-End (Server Rules, Deduplication, Auth & Verify
     return setCookie.split(";")[0];
   }
 
+  it("verifies documents using the opaque QR value printed in the QR code", async () => {
+    let isUp = false;
+    try {
+      const ping = await fetch(`${BASE_URL}/api/referentials`);
+      isUp = ping.ok;
+    } catch {
+      isUp = false;
+    }
+    if (!isUp) return;
+
+    const { prisma } = await import("@/lib/prisma");
+    const document = await prisma.generatedDocument.findFirst({
+      where: { qrCode: { not: null }, status: "VALID" },
+      orderBy: { createdAt: "desc" },
+      select: { qrCode: true, targetName: true, targetEmail: true },
+    });
+    expect(document?.qrCode).toBeTruthy();
+    if (!document?.qrCode) return;
+
+    const response = await fetch(
+      `${BASE_URL}/verify/${encodeURIComponent(document.qrCode)}`
+    );
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("Authenticité confirmée");
+    expect(html).toContain(document.targetName);
+    if (document.targetEmail) expect(html).not.toContain(document.targetEmail);
+  });
+
   it("enforces end-of-event guard, 5 server conditions, deduplication, download RBAC, notification and minimal /verify/{code}", async () => {
     let isUp = false;
     try {
@@ -900,6 +1031,17 @@ describe("M6 Certificates End-to-End (Server Rules, Deduplication, Auth & Verify
     expect(verifyHtml).toContain(certDoc.targetName);
     expect(verifyHtml).toContain(jsia.title);
     expect(verifyHtml).not.toContain("participant@univ.dz");
+
+    expect(certDoc.qrCode).toBeTruthy();
+    if (!certDoc.qrCode) throw new Error("Certificate QR code was not created");
+    const qrVerifyRes = await fetch(
+      `${BASE_URL}/verify/${encodeURIComponent(certDoc.qrCode)}`
+    );
+    expect(qrVerifyRes.status).toBe(200);
+    const qrVerifyHtml = await qrVerifyRes.text();
+    expect(qrVerifyHtml).toContain("Authenticité confirmée");
+    expect(qrVerifyHtml).toContain(certDoc.targetName);
+    expect(qrVerifyHtml).not.toContain("participant@univ.dz");
 
     // 9. Invalid code -> Document non reconnu
     const badVerifyRes = await fetch(`${BASE_URL}/verify/ATT-INVALID-99999999`);

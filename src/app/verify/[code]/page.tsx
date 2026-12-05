@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { extractQrCode } from "@/lib/qr";
+import { getSessionUser } from "@/lib/auth";
+import { canScanBadgesForEvent } from "@/lib/rbac";
 import { VerifyCodeClient } from "./VerifyCodeClient";
 
 export const dynamic = "force-dynamic";
@@ -9,12 +12,13 @@ export default async function VerifyCodePage({
   params: Promise<{ code: string }>;
 }) {
   const { code } = await params;
-  const decoded = decodeURIComponent(code).trim();
+  const decoded = extractQrCode(code);
 
-  // Public verification: strictly project ONLY validity, type, recipient name, event title, and issue date.
-  // ZERO other personal data (no email, affiliation, check-in timestamps, or venue).
-  const doc = await prisma.generatedDocument.findUnique({
-    where: { verificationCode: decoded },
+  // Public verification exposes document details only, never contact or attendance data.
+  const doc = await prisma.generatedDocument.findFirst({
+    where: {
+      OR: [{ verificationCode: decoded }, { qrCode: decoded }],
+    },
     select: {
       type: true,
       status: true,
@@ -22,14 +26,37 @@ export default async function VerifyCodePage({
       targetName: true,
       verificationCode: true,
       createdAt: true,
-      event: { select: { title: true } },
+      event: { select: { id: true, title: true, endDate: true, status: true } },
     },
   });
+
+  let canCheckIn = false;
+  if (doc?.type === "BADGE" && doc.status === "VALID") {
+    const user = await getSessionUser();
+    if (user) canCheckIn = await canScanBadgesForEvent(user, doc.event.id);
+  }
+
+  const publicDoc = doc
+    ? {
+        type: doc.type,
+        status: doc.status,
+        holderRole: doc.holderRole,
+        targetName: doc.targetName,
+        verificationCode: doc.verificationCode,
+        createdAt: doc.createdAt,
+        event: { title: doc.event.title },
+      }
+    : null;
+  const eventEnded = doc
+    ? doc.event.status === "CLOSED" || new Date() >= doc.event.endDate
+    : false;
 
   return (
     <VerifyCodeClient
       decoded={decoded}
-      doc={doc ? JSON.parse(JSON.stringify(doc)) : null}
+      doc={publicDoc ? JSON.parse(JSON.stringify(publicDoc)) : null}
+      canCheckIn={canCheckIn}
+      eventEnded={eventEnded}
     />
   );
 }

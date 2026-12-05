@@ -37,6 +37,7 @@ export default async function DashboardPage() {
     recentEvents,
     faculties,
     settings,
+    savedEvents,
   ] = await Promise.all([
     prisma.event.count(),
     prisma.event.count({ where: { currentValidationLevel: "N1_N4" } }),
@@ -59,6 +60,10 @@ export default async function DashboardPage() {
       select: { id: true, code: true, name: true, nameEn: true, nameAr: true },
     }),
     getSystemSettings(),
+    prisma.savedEvent.findMany({
+      where: { userId: user.id },
+      select: { eventId: true },
+    }),
   ]);
 
   const showDashboards = canViewDashboard(user.globalRole);
@@ -99,6 +104,7 @@ export default async function DashboardPage() {
       myAssignmentsCount={myAssignmentsCount}
       registrationsCount={registrationsCount}
       recentEvents={JSON.parse(JSON.stringify(recentEvents))}
+      savedEventIds={savedEvents.map((savedEvent) => savedEvent.eventId)}
       faculties={JSON.parse(JSON.stringify(faculties))}
       organizerMetrics={JSON.parse(JSON.stringify(organizerMetrics))}
       facultyDashboard={JSON.parse(JSON.stringify(facultyDashboard))}

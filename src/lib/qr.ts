@@ -1,6 +1,22 @@
 import crypto from "crypto";
 export { extractQrCode } from "./qr-code";
 
+const DEFAULT_PUBLIC_APP_URL = "http://localhost:3000";
+
+export function getPublicAppUrl(
+  configuredUrl = process.env.NEXT_PUBLIC_APP_URL
+): string {
+  const normalizedUrl = configuredUrl?.trim();
+  return (normalizedUrl || DEFAULT_PUBLIC_APP_URL).replace(/\/+$/, "");
+}
+
+export function buildVerificationUrl(
+  code: string,
+  appUrl = getPublicAppUrl()
+): string {
+  return `${appUrl.replace(/\/+$/, "")}/verify/${encodeURIComponent(code)}`;
+}
+
 export type AppRole =
   | "PARTICIPANT"
   | "AUTHOR"

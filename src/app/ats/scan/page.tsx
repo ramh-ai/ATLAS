@@ -17,7 +17,7 @@ export default async function AtsScanPage() {
     orderBy: [{ checkedInAt: "desc" }, { createdAt: "desc" }],
     take: 40,
     include: {
-      event: { select: { title: true, slug: true } },
+      event: { select: { title: true, slug: true, endDate: true, status: true } },
       documents: true,
     },
   });

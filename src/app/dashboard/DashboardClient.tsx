@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell, type ShellUser } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
+import { InterestToggle } from "@/components/InterestToggle";
 import { useLanguage } from "@/components/LanguageProvider";
 import { TRANSLATIONS } from "@/lib/i18n";
 import {
@@ -104,6 +105,7 @@ interface DashboardProps {
   mySubmissionsCount: number;
   myAssignmentsCount: number;
   registrationsCount: number;
+  savedEventIds: string[];
   recentEvents: Array<{
     id: string;
     slug: string;
@@ -608,12 +610,19 @@ export function DashboardClient(props: DashboardProps) {
                     </div>
                     <div className="flex items-center gap-2">
                       {ev.status === "PUBLISHED" && (
-                        <Link
-                          href={`/events/${ev.slug}`}
-                          className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                        >
-                          {d.publicPage}
-                        </Link>
+                        <>
+                          <InterestToggle
+                            type="EVENT"
+                            itemId={ev.id}
+                            initiallySaved={props.savedEventIds.includes(ev.id)}
+                          />
+                          <Link
+                            href={`/events/${ev.slug}`}
+                            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            {d.publicPage}
+                          </Link>
+                        </>
                       )}
                       {props.canReadAdmin && (
                         <Link

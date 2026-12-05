@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Mail,
   BookOpen,
+  Bookmark,
   LogOut,
   Bell,
   Menu,
@@ -109,6 +110,7 @@ export function AppShell({
     { href: "/admin/events", label: t.nav.events, icon: CalendarDays, show: canManageEvents },
     { href: "/admin/events/new", label: t.nav.newEvent, icon: CalendarPlus, show: canCreate },
     { href: "/submissions", label: t.nav.submissions, icon: FileText, show: true },
+    { href: "/interests", label: t.nav.interests, icon: Bookmark, show: true },
     {
       href: "/reviews",
       label: t.nav.reviews,

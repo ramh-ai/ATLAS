@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/AppShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { WorkflowTimeline, type TimelineStep } from "@/components/WorkflowTimeline";
+import { InterestToggle } from "@/components/InterestToggle";
 import { toAnonymizedReviewsForAuthor } from "@/lib/double-blind";
 import { FilePlus2, FileText, RefreshCw } from "lucide-react";
 
@@ -19,25 +20,32 @@ export default async function MySubmissionsPage() {
     include: { event: { select: { id: true, slug: true, title: true } } },
   });
 
-  const submissions = await prisma.submission.findMany({
-    where: { submittingUserId: user.id },
-    orderBy: { createdAt: "desc" },
-    include: {
-      event: { select: { id: true, slug: true, title: true, callOpen: true } },
-      theme: { select: { title: true } },
-      assignments: { select: { assignedAt: true, completedAt: true } },
-      reviews: {
-        orderBy: { submittedAt: "asc" },
-        select: {
-          id: true,
-          criteriaScoresJson: true,
-          overallScore: true,
-          authorComment: true,
-          submittedAt: true,
+  const [submissions, savedSubmissions] = await Promise.all([
+    prisma.submission.findMany({
+      where: { submittingUserId: user.id },
+      orderBy: { createdAt: "desc" },
+      include: {
+        event: { select: { id: true, slug: true, title: true, callOpen: true } },
+        theme: { select: { title: true } },
+        assignments: { select: { assignedAt: true, completedAt: true } },
+        reviews: {
+          orderBy: { submittedAt: "asc" },
+          select: {
+            id: true,
+            criteriaScoresJson: true,
+            overallScore: true,
+            authorComment: true,
+            submittedAt: true,
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.savedSubmission.findMany({
+      where: { userId: user.id },
+      select: { submissionId: true },
+    }),
+  ]);
+  const savedSubmissionIds = new Set(savedSubmissions.map((saved) => saved.submissionId));
 
   return (
     <AppShell
@@ -121,7 +129,7 @@ export default async function MySubmissionsPage() {
               ];
 
               return (
-                <div key={sub.id} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+                <div id={sub.id} key={sub.id} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -138,6 +146,11 @@ export default async function MySubmissionsPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      <InterestToggle
+                        type="SUBMISSION"
+                        itemId={sub.id}
+                        initiallySaved={savedSubmissionIds.has(sub.id)}
+                      />
                       <a
                         href={`/api/submissions/${sub.id}/blind-pdf`}
                         target="_blank"

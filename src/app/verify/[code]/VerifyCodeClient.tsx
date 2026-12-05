@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, XCircle, ArrowLeft, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -55,8 +55,12 @@ const DOC_LABELS: Record<string, Record<string, string>> = {
 export function VerifyCodeClient({
   decoded,
   doc,
+  canCheckIn,
+  eventEnded,
 }: {
   decoded: string;
+  canCheckIn: boolean;
+  eventEnded: boolean;
   doc: {
     type: string;
     targetName: string;
@@ -69,6 +73,89 @@ export function VerifyCodeClient({
 }) {
   const { lang } = useLanguage();
   const v = TRANSLATIONS[lang].verifyPage;
+  const checkinRequestRef = useRef<{
+    code: string;
+    request: Promise<{
+      ok: boolean;
+      result: {
+        alreadyCheckedIn?: boolean;
+        event?: { title: string };
+        registration?: { id: string; fullName: string };
+        error?: string;
+      };
+    }>;
+  } | null>(null);
+  const [attendanceResult, setAttendanceResult] = useState<{
+    state: "confirmed" | "already" | "error";
+    registrationName?: string;
+    eventTitle?: string;
+    error?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!canCheckIn) return;
+
+    let active = true;
+
+    async function recordAttendance() {
+      try {
+        let request = checkinRequestRef.current;
+        if (!request || request.code !== decoded) {
+          const promise = fetch("/api/ats/scan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: decoded }),
+          }).then(async (response) => ({
+            ok: response.ok,
+            result: (await response.json()) as {
+              alreadyCheckedIn?: boolean;
+              event?: { title: string };
+              registration?: { id: string; fullName: string };
+              error?: string;
+            },
+          }));
+          request = { code: decoded, request: promise };
+          checkinRequestRef.current = request;
+        }
+        const { ok, result } = await request.request;
+
+        if (!ok) {
+          throw new Error(result.error || "");
+        }
+        if (!result.event || !result.registration) {
+          throw new Error("");
+        }
+        if (!active) return;
+
+        const alreadyCheckedIn = result.alreadyCheckedIn === true;
+        setAttendanceResult({
+          state: alreadyCheckedIn ? "already" : "confirmed",
+          registrationName: result.registration.fullName,
+          eventTitle: result.event.title,
+        });
+        if (typeof BroadcastChannel !== "undefined") {
+          const channel = new BroadcastChannel("pui-registration-updates");
+          channel.postMessage({
+            type: "checkin",
+            registrationId: result.registration.id,
+          });
+          channel.close();
+        }
+      } catch (error) {
+        if (!active) return;
+        setAttendanceResult({
+          state: "error",
+          error: error instanceof Error ? error.message : undefined,
+        });
+      }
+    }
+
+    void recordAttendance();
+    return () => {
+      active = false;
+    };
+  }, [canCheckIn, decoded]);
+
   const roleLabels: Record<string, string> = {
     PARTICIPANT: TRANSLATIONS[lang].role.participant,
     AUTHOR: TRANSLATIONS[lang].role.author,
@@ -127,6 +214,45 @@ export function VerifyCodeClient({
                   </h1>
                 </div>
               </div>
+
+              {canCheckIn && !attendanceResult && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-[#00662F]"
+                >
+                  <p className="font-semibold">{v.checkinPending}</p>
+                </div>
+              )}
+              {attendanceResult && (
+                <div
+                  role={attendanceResult.state === "error" ? "alert" : "status"}
+                  className={`rounded-xl border p-4 text-sm ${
+                    attendanceResult.state === "error"
+                      ? "border-rose-300 bg-rose-50 text-[#A31B21]"
+                      : "border-emerald-300 bg-emerald-50 text-[#00662F]"
+                  }`}
+                >
+                  <p className="font-semibold">
+                    {attendanceResult.state === "error"
+                      ? attendanceResult.error || v.checkinFailed
+                      : `${attendanceResult.state === "already" ? v.checkinAlready : v.checkinConfirmed} ${attendanceResult.registrationName} — ${attendanceResult.eventTitle}`}
+                  </p>
+                  {attendanceResult.state === "confirmed" ||
+                  attendanceResult.state === "already" ? (
+                    <>
+                      <p className="mt-1 text-xs">
+                        {eventEnded ? v.certificateReady : v.checkinNextStep}
+                      </p>
+                      <Link
+                        href="/ats/scan"
+                        className="mt-2 inline-flex rounded-lg bg-[#00843D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#00662F]"
+                      >
+                        {v.openAts}
+                      </Link>
+                    </>
+                  ) : null}
+                </div>
+              )}
 
               <dl className="divide-y divide-slate-100 text-sm">
                 <div className="py-2.5 flex justify-between gap-4">

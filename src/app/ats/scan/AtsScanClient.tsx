@@ -16,7 +16,7 @@ interface PaidReg {
   paymentStatus: string;
   transactionRef: string | null;
   checkedInAt: string | null;
-  event: { title: string; slug: string };
+  event: { title: string; slug: string; endDate: string; status: string };
   documents: Array<{ id: string; type: string; verificationCode: string }>;
 }
 
@@ -32,60 +32,59 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
     detail?: PaidReg;
   } | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const scannerControlsRef = useRef<{ stop: () => void } | null>(null);
+  const updatesChannelRef = useRef<BroadcastChannel | null>(null);
 
   useEffect(() => {
     return () => {
-      stopCamera();
+      scannerControlsRef.current?.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    updatesChannelRef.current = new BroadcastChannel("pui-registration-updates");
+    return () => {
+      updatesChannelRef.current?.close();
+      updatesChannelRef.current = null;
     };
   }, []);
 
   function stopCamera() {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
+    scannerControlsRef.current?.stop();
+    scannerControlsRef.current = null;
     setCameraActive(false);
   }
 
   async function startCamera() {
     setCameraError(null);
+    setCameraStarting(true);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
+      if (!navigator.mediaDevices?.getUserMedia || !videoRef.current) {
+        throw new Error("Camera access is unavailable");
       }
-      setCameraActive(true);
 
-      // Optional native BarcodeDetector loop if available in Chrome
-      const BD = (window as unknown as { BarcodeDetector?: new (opts: { formats: string[] }) => { detect: (el: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> } }).BarcodeDetector;
-      if (BD && videoRef.current) {
-        const detector = new BD({ formats: ["qr_code"] });
-        const tick = async () => {
-          if (!streamRef.current || !videoRef.current) return;
-          try {
-            const codes = await detector.detect(videoRef.current);
-            if (codes.length > 0 && codes[0].rawValue) {
-              stopCamera();
-              await verifyBadge(codes[0].rawValue);
-              return;
-            }
-          } catch {
-            // ignore frame decode error
-          }
-          requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }
-    } catch {
-      setCameraError(
-        t.cameraUnavailable
+      const { BrowserQRCodeReader } = await import("@zxing/browser");
+      const reader = new BrowserQRCodeReader();
+      const controls = await reader.decodeFromVideoDevice(
+        undefined,
+        videoRef.current,
+        (result) => {
+          if (!result) return;
+          stopCamera();
+          void verifyBadge(result.getText());
+        }
       );
+      scannerControlsRef.current = controls;
+      setCameraActive(true);
+    } catch {
+      stopCamera();
+      setCameraError(t.cameraUnavailable);
+    } finally {
+      setCameraStarting(false);
     }
   }
 
@@ -108,13 +107,19 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
         setScanResult({
           valid: true,
           message: data.alreadyCheckedIn
-            ? `Déjà pointé : ${data.registration.fullName} — Inscription et paiement confirmés (${data.registration.transactionRef}).`
-            : `Présence validée pour ${data.registration.fullName} ! Paiement confirmé (${data.registration.transactionRef}).`,
+            ? `Déjà pointé : ${data.registration.fullName} — ${data.event.title}. Inscription et paiement confirmés (${data.registration.transactionRef}).`
+            : `Présence validée pour ${data.registration.fullName} — ${data.event.title} ! Paiement confirmé (${data.registration.transactionRef}).`,
           detail: data.registration,
+        });
+        updatesChannelRef.current?.postMessage({
+          type: "checkin",
+          registrationId: data.registration.id,
         });
         setCode("");
         router.refresh();
       }
+    } catch {
+      setScanResult({ valid: false, message: t.scanFailed });
     } finally {
       setLoading(false);
     }
@@ -136,8 +141,10 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
         });
         router.refresh();
       } else {
-        setScanResult({ valid: false, message: data.error });
+        setScanResult({ valid: false, message: data.error || t.scanFailed });
       }
+    } catch {
+      setScanResult({ valid: false, message: t.scanFailed });
     } finally {
       setLoading(false);
     }
@@ -157,10 +164,11 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
               <button
                 type="button"
                 onClick={startCamera}
+                disabled={cameraStarting || loading}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00843D] text-white text-xs font-semibold cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" />
-                {t.activateCamera}
+                {cameraStarting ? TRANSLATIONS[lang].verifyPage.cameraStarting : t.activateCamera}
               </button>
             ) : (
               <button
@@ -243,6 +251,8 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
               const cert = reg.documents.find(
                 (d) => d.type === "CERTIFICATE" || d.type === "CERT_PARTICIPATION"
               );
+              const eventEnded =
+                reg.event.status === "CLOSED" || Date.now() >= new Date(reg.event.endDate).getTime();
 
               return (
                 <div
@@ -280,17 +290,22 @@ export function AtsScanClient({ registrations }: { registrations: PaidReg[] }) {
                       </span>
                     )}
 
-                    {reg.checkedInAt && !cert && (
-                      <button
-                        type="button"
-                        disabled={loading}
-                        onClick={() => issueCertificate(reg.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
-                      >
-                        <Award className="w-3.5 h-3.5" />
-                        Délivrer attestation
-                      </button>
-                    )}
+                    {reg.checkedInAt && !cert &&
+                      (eventEnded ? (
+                        <button
+                          type="button"
+                          disabled={loading}
+                          onClick={() => issueCertificate(reg.id)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#00843D] hover:bg-[#00662F] text-white text-xs font-semibold cursor-pointer"
+                        >
+                          <Award className="w-3.5 h-3.5" />
+                          Délivrer attestation
+                        </button>
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">
+                          {t.certificateAfterEvent}
+                        </span>
+                      ))}
 
                     {cert && (
                       <Link

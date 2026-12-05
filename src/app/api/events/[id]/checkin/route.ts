@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { canScanBadgesForEvent, forbiddenResponse, requireAuth } from "@/lib/rbac";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { extractQrCode, verifyOpaqueQrCode } from "@/lib/qr";
+import { extractQrCode } from "@/lib/qr";
 import { recordAudit } from "@/lib/audit";
 
 const scanSchema = z.object({ code: z.string().min(3) });
@@ -81,17 +81,6 @@ export async function POST(
     return NextResponse.json({ error: "Ce QR a été révoqué.", result: "REFUSED", alreadyCheckedIn: false }, { status: 410 });
   }
 
-  if (doc.qrCode && !verifyOpaqueQrCode(doc.qrCode)) {
-    await recordAudit({
-      actorId: auth.user.id,
-      action: "QR_SCAN_SIGNATURE_INVALID",
-      entityType: "GeneratedDocument",
-      entityId: doc.id,
-      metadata: { eventId },
-    });
-    return NextResponse.json({ error: "Signature QR invalide.", result: "REFUSED", alreadyCheckedIn: false }, { status: 401 });
-  }
-
   await prisma.generatedDocument.update({
     where: { id: doc.id },
     data: { scansCount: { increment: 1 } },
@@ -103,13 +92,20 @@ export async function POST(
         "PARTICIPANT"
   );
 
-  let personName = doc.targetName;
-  let category: string | null = doc.registration?.category || null;
-  let paymentStatus: string | null = doc.registration?.paymentStatus || null;
+  const personName = doc.targetName;
+  const category: string | null = doc.registration?.category || null;
+  const paymentStatus: string | null = doc.registration?.paymentStatus || null;
   let alreadyCheckedIn = false;
   let session: { title: string; roomCode: string | null; visioUrl: string | null; startTime: string; endTime: string } | null = null;
 
   if (doc.registration) {
+    if (doc.type !== "BADGE") {
+      return NextResponse.json(
+        { error: "Seul le QR du badge permet de valider la présence." },
+        { status: 400 }
+      );
+    }
+
     if (doc.registration.paymentStatus !== "PAID") {
       await recordAudit({
         actorId: auth.user.id,

@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { canManageEvent, forbiddenResponse } from "@/lib/rbac";
+import { buildVerificationUrl } from "@/lib/qr";
 
 export async function GET(
   req: NextRequest,
@@ -26,8 +27,7 @@ export async function GET(
   }
 
   const code = doc.qrCode || doc.verificationCode;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const buffer = await QRCode.toBuffer(`${appUrl}/verify/${encodeURIComponent(code)}`, {
+  const buffer = await QRCode.toBuffer(buildVerificationUrl(code), {
     width: 360,
     margin: 2,
   });

@@ -5,7 +5,7 @@ import { generateBadgePdf, generateReceiptPdf } from "@/lib/pdf";
 import { uploadBuffer } from "@/lib/storage";
 import { notifyUserAndEmail } from "@/lib/email";
 import { recordAudit } from "@/lib/audit";
-import { generateOpaqueQrCode } from "@/lib/qr";
+import { buildVerificationUrl, generateOpaqueQrCode } from "@/lib/qr";
 
 const webhookSchema = z.object({
   idempotencyKey: z.string().min(4),
@@ -134,7 +134,6 @@ export async function POST(req: NextRequest) {
     // Generate IN03 Receipt PDF & IN04 Badge PDF idempotently (only if not yet generated)
     const hasReceipt = reg.documents.some((doc) => doc.type === "RECEIPT");
     const hasBadge = reg.documents.some((doc) => doc.type === "BADGE");
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
 
     if (!hasReceipt) {
       const receiptCode = `REC-${reg.event.slug.toUpperCase().slice(0, 8)}-${reg.id.slice(-5).toUpperCase()}`;
@@ -181,7 +180,7 @@ export async function POST(req: NextRequest) {
         affiliation: reg.affiliation,
         categoryLabel: reg.category,
         verificationCode: badgeCode,
-        qrTargetUrl: `${appUrl}/verify/${qrCode}`,
+        qrTargetUrl: buildVerificationUrl(qrCode),
       });
       const bdgKey = `documents/${reg.eventId}/${badgeCode}.pdf`;
       await uploadBuffer(bdgKey, bdgBuf, "application/pdf");

@@ -9,7 +9,7 @@ export default async function AgendaPage() {
   const user = await getSessionUser();
   const canViewInternal = user ? canReadEventsAdmin(user.globalRole) : false;
 
-  const [faculties, publicEvents, internalEvents] = await Promise.all([
+  const [faculties, publicEvents, internalEvents, savedEvents] = await Promise.all([
     prisma.faculty.findMany({
       orderBy: { code: "asc" },
       select: { id: true, code: true, name: true },
@@ -56,6 +56,12 @@ export default async function AgendaPage() {
           },
         })
       : Promise.resolve([]),
+    user
+      ? prisma.savedEvent.findMany({
+          where: { userId: user.id },
+          select: { eventId: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   return (
@@ -65,6 +71,7 @@ export default async function AgendaPage() {
       faculties={faculties}
       publicEvents={JSON.parse(JSON.stringify(publicEvents))}
       internalEvents={JSON.parse(JSON.stringify(internalEvents))}
+      savedEventIds={savedEvents.map((savedEvent) => savedEvent.eventId)}
     />
   );
 }

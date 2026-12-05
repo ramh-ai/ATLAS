@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/StatusBadge";
+import { InterestToggle } from "@/components/InterestToggle";
 import { CalendarDays, MapPin, Filter, ArrowLeft, ExternalLink, AlertTriangle } from "lucide-react";
 
 interface AgendaEvent {
@@ -29,12 +30,14 @@ export function AgendaClient({
   faculties,
   publicEvents,
   internalEvents,
+  savedEventIds,
 }: {
   isLoggedIn: boolean;
   canViewInternal: boolean;
   faculties: Array<{ id: string; code: string; name: string }>;
   publicEvents: AgendaEvent[];
   internalEvents: AgendaEvent[];
+  savedEventIds: string[];
 }) {
   const [tab, setTab] = useState<"public" | "internal">("public");
   const [facultyFilter, setFacultyFilter] = useState("");
@@ -220,7 +223,14 @@ export function AgendaClient({
                   </div>
                 </div>
 
-                <div className="shrink-0">
+                <div className="shrink-0 flex flex-wrap items-center gap-2">
+                  {isLoggedIn && (
+                    <InterestToggle
+                      type="EVENT"
+                      itemId={ev.id}
+                      initiallySaved={savedEventIds.includes(ev.id)}
+                    />
+                  )}
                   {ev.status === "PUBLISHED" ? (
                     <Link
                       href={`/events/${ev.slug}`}

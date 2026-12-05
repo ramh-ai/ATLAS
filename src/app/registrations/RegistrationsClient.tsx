@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -34,6 +34,44 @@ export function RegistrationsClient({ registrations }: { registrations: RegItem[
   const router = useRouter();
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [gatewayMap, setGatewayMap] = useState<Record<string, "SATIM" | "CIB" | "DAHABIA">>({});
+  const hasPendingCheckin = registrations.some(
+    (registration) =>
+      registration.paymentStatus === "PAID" && !registration.checkedInAt
+  );
+
+  useEffect(() => {
+    const channel =
+      typeof BroadcastChannel === "undefined"
+        ? null
+        : new BroadcastChannel("pui-registration-updates");
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+
+    if (channel) {
+      channel.onmessage = (event: MessageEvent<{ type?: string }>) => {
+        if (event.data?.type === "checkin") router.refresh();
+      };
+    }
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      channel?.close();
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [router]);
+
+  useEffect(() => {
+    if (!hasPendingCheckin) return;
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, [router, hasPendingCheckin]);
 
   async function retryPay(regId: string) {
     setLoadingId(regId);

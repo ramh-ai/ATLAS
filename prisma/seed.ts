@@ -8,7 +8,7 @@ import {
 } from "@prisma/client";
 import { generateSampleManuscriptPdf, generateReceiptPdf, generateBadgePdf } from "../src/lib/pdf";
 import { uploadBuffer } from "../src/lib/storage";
-import { generateOpaqueQrCode } from "../src/lib/qr";
+import { buildVerificationUrl, generateOpaqueQrCode } from "../src/lib/qr";
 
 const prisma = new PrismaClient();
 
@@ -1102,7 +1102,7 @@ async function main() {
           affiliation,
           categoryLabel: category,
           verificationCode: badgeCode,
-          qrTargetUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/verify/${badgeQr}`,
+          qrTargetUrl: buildVerificationUrl(badgeQr),
         });
         const bdgKey = `documents/${conf.id}/${badgeCode}.pdf`;
         await uploadBuffer(bdgKey, bdgBuf);
@@ -1523,7 +1523,7 @@ async function main() {
     affiliation: jsiaRegPresent.affiliation,
     categoryLabel: "STUDENT",
     verificationCode: jsiaBadgeCode,
-    qrTargetUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/verify/${jsiaBadgeQr}`,
+    qrTargetUrl: buildVerificationUrl(jsiaBadgeQr),
   });
   await uploadBuffer(`documents/${finishedEvent.id}/${jsiaBadgeCode}.pdf`, jsiaBadgeBuf);
   await prisma.generatedDocument.create({

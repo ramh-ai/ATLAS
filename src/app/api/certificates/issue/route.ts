@@ -9,7 +9,7 @@ import { getSystemSettings } from "@/lib/settings";
 import { uploadBuffer } from "@/lib/storage";
 import { notifyUserAndEmail } from "@/lib/email";
 import { recordAudit } from "@/lib/audit";
-import { generateOpaqueQrCode } from "@/lib/qr";
+import { buildVerificationUrl, generateOpaqueQrCode } from "@/lib/qr";
 
 const issueSchema = z.object({
   certificateType: z
@@ -46,7 +46,6 @@ export async function POST(req: NextRequest) {
   }
 
   const d = parsed.data;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const settings = await getSystemSettings();
 
   // 1. Participation certificate (ONLY after event ends, and ONLY for checked-in participants — in-person or online)
@@ -135,7 +134,7 @@ export async function POST(req: NextRequest) {
       verificationCode: code,
       signatoryName,
       signatoryTitle,
-      verifyUrl: `${appUrl}/verify/${qrCode}`,
+      verifyUrl: buildVerificationUrl(qrCode),
     });
 
     const fileKey = `documents/${reg.eventId}/${code}.pdf`;
@@ -270,7 +269,7 @@ export async function POST(req: NextRequest) {
       verificationCode: code,
       signatoryName,
       signatoryTitle,
-      verifyUrl: `${appUrl}/verify/${qrCode}`,
+      verifyUrl: buildVerificationUrl(qrCode),
     });
 
     const fileKey = `documents/${sub.eventId}/${code}.pdf`;
@@ -399,7 +398,7 @@ export async function POST(req: NextRequest) {
       verificationCode: code,
       signatoryName,
       signatoryTitle,
-      verifyUrl: `${appUrl}/verify/${qrCode}`,
+      verifyUrl: buildVerificationUrl(qrCode),
     });
 
     const fileKey = `documents/${member.eventId}/${code}.pdf`;
@@ -520,7 +519,7 @@ export async function POST(req: NextRequest) {
       verificationCode: code,
       signatoryName,
       signatoryTitle,
-      verifyUrl: `${appUrl}/verify/${qrCode}`,
+      verifyUrl: buildVerificationUrl(qrCode),
     });
 
     const fileKey = `documents/${orgMember.eventId}/${code}.pdf`;

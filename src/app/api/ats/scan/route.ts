@@ -48,10 +48,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ valid: false, error: "Ce QR a été révoqué." }, { status: 410 });
   }
 
-  if (!doc.registration) {
+  if (doc.type !== "BADGE" || !doc.registration) {
     return NextResponse.json(
-      { valid: false, error: `Ce document n'est pas un badge d'inscription pour le code "${code}".` },
-      { status: 404 }
+      { valid: false, error: "Ce QR n'est pas un badge d'inscription valide." },
+      { status: 400 }
     );
   }
 
@@ -60,31 +60,44 @@ export async function POST(req: NextRequest) {
   }
 
   const reg = doc.registration;
-  await prisma.generatedDocument.update({
-    where: { id: doc.id },
-    data: { scansCount: { increment: 1 } },
-  });
   if (reg.paymentStatus !== "PAID") {
     return NextResponse.json(
       {
         valid: false,
-        error: `Inscription trouvée (${reg.fullName}), mais paiement non réglé (${reg.paymentStatus}).`,
-        registration: reg,
+        error: `Paiement non réglé (${reg.paymentStatus}).`,
       },
       { status: 402 }
     );
   }
 
-  const alreadyCheckedIn = Boolean(reg.checkedInAt);
-  const updatedReg = alreadyCheckedIn
-    ? reg
-    : await prisma.registration.update({
-        where: { id: reg.id },
-        data: {
-          checkedInAt: new Date(),
-          checkedInById: auth.user.id,
-        },
-      });
+  const checkInUpdate = await prisma.registration.updateMany({
+    where: { id: reg.id, paymentStatus: "PAID", checkedInAt: null },
+    data: { checkedInAt: new Date(), checkedInById: auth.user.id },
+  });
+  const updatedReg = await prisma.registration.findUnique({
+    where: { id: reg.id },
+  });
+  if (!updatedReg) {
+    return NextResponse.json({ valid: false, error: "Inscription introuvable." }, { status: 404 });
+  }
+  if (updatedReg.paymentStatus !== "PAID") {
+    return NextResponse.json(
+      { valid: false, error: `Paiement non réglé (${updatedReg.paymentStatus}).` },
+      { status: 402 }
+    );
+  }
+  if (!updatedReg.checkedInAt) {
+    return NextResponse.json(
+      { valid: false, error: "Le pointage n'a pas pu être enregistré. Réessayez." },
+      { status: 409 }
+    );
+  }
+
+  const alreadyCheckedIn = checkInUpdate.count === 0;
+  await prisma.generatedDocument.update({
+    where: { id: doc.id },
+    data: { scansCount: { increment: 1 } },
+  });
 
   if (!alreadyCheckedIn) {
     await recordAudit({
@@ -92,7 +105,7 @@ export async function POST(req: NextRequest) {
       action: "ATS_BADGE_SCANNED",
       entityType: "Registration",
       entityId: reg.id,
-      metadata: { verificationCode: code, eventId: doc.eventId },
+      metadata: { documentId: doc.id, eventId: doc.eventId },
     });
   }
 

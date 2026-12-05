@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { extractQrCode, verifyOpaqueQrCode } from "@/lib/qr";
+import { extractQrCode } from "@/lib/qr";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { recordAudit } from "@/lib/audit";
 
@@ -9,7 +9,7 @@ export async function GET(
   context: { params: Promise<{ code: string }> }
 ) {
   const { code: rawCode } = await context.params;
-  const code = extractQrCode(decodeURIComponent(rawCode));
+  const code = extractQrCode(rawCode);
   if (!consumeRateLimit(`verify:${req.headers.get("x-forwarded-for") || "public"}:${code}`, 60)) {
     return NextResponse.json({ valid: false, error: "Trop de tentatives." }, { status: 429 });
   }
@@ -45,16 +45,6 @@ export async function GET(
       event: null,
       issuedAt: null,
     });
-  }
-
-  if (doc.qrCode && !verifyOpaqueQrCode(doc.qrCode)) {
-    await recordAudit({
-      action: "PUBLIC_QR_VERIFY_SIGNATURE_INVALID",
-      entityType: "GeneratedDocument",
-      entityId: doc.id,
-      metadata: { eventId: doc.event.id },
-    });
-    return NextResponse.json({ valid: false, error: "Signature QR invalide." }, { status: 401 });
   }
 
   if (doc.status === "VALID" && doc.id) {
