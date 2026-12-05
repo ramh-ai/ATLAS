@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" fill="none">
+  <defs>
+    <linearGradient id="background" x1="70" y1="10" x2="900" y2="350" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#172C45"/>
+      <stop offset="1" stop-color="#315D78"/>
+    </linearGradient>
+    <linearGradient id="chip" x1="345" y1="75" x2="615" y2="285" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B8DCE7"/>
+      <stop offset="1" stop-color="#79AFC0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#background)" d="M0 0h960v360H0z"/>
+  <circle cx="820" cy="10" r="220" fill="#6BA8C0" fill-opacity=".12"/>
+  <circle cx="70" cy="355" r="240" fill="#83C0CD" fill-opacity=".1"/>
+  <path d="M102 88h181v38H102zm0 73h123v38H102zm0 73h171v38H102z" fill="#83B9C9" fill-opacity=".46"/>
+  <path d="M675 90h180M735 160h120M682 230h173" stroke="#8AC1CE" stroke-linecap="round" stroke-width="12" opacity=".55"/>
+  <rect x="356" y="71" width="248" height="218" rx="28" fill="url(#chip)" stroke="#E4F6F9" stroke-width="7"/>
+  <rect x="402" y="116" width="156" height="128" rx="16" fill="#244B65"/>
+  <path d="M480 139v80m-40-40h80m-115-84v-26m40 26v-26m40 26v-26m40 26v-26m-120 244v-26m40 26v-26m40 26v-26m40 26v-26M356 120h-28m28 48h-28m28 48h-28m28 48h-28m304-192h28m-28 48h28m-28 48h28m-28 48h28" stroke="#D8F2F4" stroke-linecap="round" stroke-width="9"/>
+  <circle cx="480" cy="179" r="12" fill="#8ED7DA"/>
+</svg>

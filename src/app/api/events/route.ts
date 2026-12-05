@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { EventType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { uploadBuffer } from "@/lib/storage";
+import { isEventImageLibraryPath, validateEventImage } from "@/lib/event-image-library";
 import { getSessionUser } from "@/lib/auth";
 import { canCreateEvent, canReadEventsAdmin, forbiddenResponse, requireAuth } from "@/lib/rbac";
 import { recordAudit } from "@/lib/audit";
@@ -63,6 +66,7 @@ const createEventSchema = z
     paymentDeadlineDays: z.coerce.number().int().min(1).max(90).default(15),
     callGuidelines: z.string().optional().nullable(),
     accommodationQuota: z.coerce.number().int().min(0).default(0),
+    imageLibraryPath: z.string().refine(isEventImageLibraryPath, "Image de la bibliothèque invalide.").optional(),
     themes: z.array(themeInputSchema).optional().default([]),
     action: z.enum(["draft", "submit"]).default("draft"),
   })
@@ -186,7 +190,33 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    let body: unknown;
+    let uploadedFile: File | null = null;
+    if (req.headers.get("content-type")?.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      const eventData = formData.get("event");
+      if (typeof eventData !== "string") {
+        return NextResponse.json({ error: "Données de manifestation manquantes." }, { status: 400 });
+      }
+      try {
+        body = JSON.parse(eventData);
+      } catch {
+        return NextResponse.json({ error: "Données de manifestation invalides." }, { status: 400 });
+      }
+
+      const imageField = formData.get("image");
+      if (imageField instanceof File) uploadedFile = imageField;
+      else if (imageField !== null) {
+        return NextResponse.json({ error: "Fichier image invalide." }, { status: 400 });
+      }
+      const imageLibraryPath = formData.get("imageLibraryPath");
+      if (typeof imageLibraryPath === "string") {
+        body = { ...(body as Record<string, unknown>), imageLibraryPath };
+      }
+    } else {
+      body = await req.json();
+    }
+
     const parsed = createEventSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -196,6 +226,13 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data;
+    if (uploadedFile && data.imageLibraryPath) {
+      return NextResponse.json({ error: "Choisissez une image ou téléversez un fichier, pas les deux." }, { status: 400 });
+    }
+    const validatedImage = uploadedFile ? await validateEventImage(uploadedFile) : null;
+    if (validatedImage && "error" in validatedImage) {
+      return NextResponse.json({ error: validatedImage.error }, { status: 400 });
+    }
     const startDate = new Date(data.startDate);
     const endDate = new Date(data.endDate);
     const resolvedFacultyId = data.facultyId ?? auth.user.facultyId ?? null;
@@ -246,6 +283,13 @@ export async function POST(req: NextRequest) {
     const chain = getValidationChain(data.type, data.organizingEntityType);
     const initialValidationLevel = isSubmitting ? chain[0] : null;
     const status = isSubmitting ? "SUBMITTED" : "DRAFT";
+    let imageKey = data.imageLibraryPath ? `library:${data.imageLibraryPath}` : null;
+    let imageContentType: string | null = null;
+    if (validatedImage && !("error" in validatedImage)) {
+      imageKey = `event-images/${randomUUID()}.${validatedImage.extension}`;
+      imageContentType = validatedImage.contentType;
+      await uploadBuffer(imageKey, validatedImage.buffer, imageContentType);
+    }
 
     const event = await prisma.event.create({
       data: {
@@ -255,6 +299,8 @@ export async function POST(req: NextRequest) {
         titleAr: data.titleAr?.trim() || null,
         type: data.type,
         organizingEntityType: data.organizingEntityType,
+        imageKey,
+        imageContentType,
         facultyId: resolvedFacultyId,
         departmentId: resolvedDeptId,
         laboratoryId: resolvedLabId,

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { StatusBadge } from "@/components/StatusBadge";
 import { WorkflowTimeline, type TimelineStep } from "@/components/WorkflowTimeline";
+import { EventImageSelector, type EventImageSelection } from "@/components/EventImageSelector";
+import { getEventImageSrc } from "@/lib/event-image-library";
 import {
   CheckCircle2,
   XCircle,
@@ -61,6 +63,7 @@ interface EventData {
   organizingEntityType: string;
   format: string;
   status: string;
+  imageKey: string | null;
   startDate: string;
   endDate: string;
   submissionDeadline: string | null;
@@ -140,8 +143,10 @@ export function EventDetailClient({
   const [allocatedResources, setAllocatedResources] = useState("Amphithéâtre principal + 2 salles + pause-café");
   const [budgetCode, setBudgetCode] = useState("PUI-2026-R6-108");
   const [loading, setLoading] = useState(false);
+  const [imageSaving, setImageSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [imageSelection, setImageSelection] = useState<EventImageSelection>(null);
 
   // Scientific committee add form
   const [memberName, setMemberName] = useState("");
@@ -216,6 +221,43 @@ export function EventDetailClient({
       }
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function saveEventImage() {
+    if (!imageSelection) return;
+    setImageSaving(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      let response: Response;
+      if (imageSelection.kind === "remove") {
+        response = await fetch(`/api/events/${event.id}/image`, { method: "DELETE" });
+      } else {
+        const formData = new FormData();
+        if (imageSelection.kind === "library") {
+          formData.append("imageLibraryPath", imageSelection.path);
+        } else {
+          formData.append("image", imageSelection.file);
+        }
+        response = await fetch(`/api/events/${event.id}/image`, {
+          method: "PUT",
+          body: formData,
+        });
+      }
+
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Impossible d'enregistrer l'image.");
+        return;
+      }
+      setImageSelection(null);
+      setFeedback("Image de la manifestation mise à jour.");
+      router.refresh();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Erreur réseau.");
+    } finally {
+      setImageSaving(false);
     }
   }
 
@@ -491,6 +533,27 @@ export function EventDetailClient({
         <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 font-medium">
           {feedback}
         </div>
+      )}
+
+      {canManage && (
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-3 text-sm font-bold text-slate-900">Image de la manifestation</h2>
+          <EventImageSelector
+            initialImageSrc={getEventImageSrc(event.id, event.imageKey)}
+            selection={imageSelection}
+            onChange={setImageSelection}
+          />
+          <div className="mt-4 flex justify-end">
+            <button
+              type="button"
+              disabled={!imageSelection || imageSaving}
+              onClick={saveEventImage}
+              className="rounded-lg bg-[#00843D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00662F] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {imageSaving ? "Enregistrement…" : "Enregistrer l'image"}
+            </button>
+          </div>
+        </section>
       )}
 
       {/* RG-03 & RG-15 Alerts */}

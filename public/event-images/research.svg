@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" fill="none">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="960" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E8F0F6"/>
+      <stop offset="1" stop-color="#C7D9E7"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="180" y1="80" x2="460" y2="310" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#B9D2E2" stop-opacity=".75"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#background)" d="M0 0h960v360H0z"/>
+  <circle cx="820" cy="50" r="180" fill="#fff" fill-opacity=".26"/>
+  <circle cx="115" cy="330" r="180" fill="#91B4C9" fill-opacity=".22"/>
+  <path d="M258 82h142v38h-142z" fill="#526D82"/>
+  <path d="M276 120h106v134c0 35-23 62-53 62s-53-27-53-62V120Z" fill="url(#glass)" stroke="#526D82" stroke-width="8"/>
+  <path d="M286 220h86v38c0 26-18 46-43 46s-43-20-43-46v-38Z" fill="#8AB4C8"/>
+  <path d="m308 150 18 18 34-38" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>
+  <path d="M572 92h180M572 142h230M572 192h150M572 242h212" stroke="#7793A7" stroke-linecap="round" stroke-width="12" opacity=".65"/>
+  <circle cx="540" cy="92" r="13" fill="#577D94"/>
+  <circle cx="540" cy="142" r="13" fill="#577D94"/>
+  <circle cx="540" cy="192" r="13" fill="#577D94"/>
+  <circle cx="540" cy="242" r="13" fill="#577D94"/>
+</svg>

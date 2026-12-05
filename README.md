@@ -10,6 +10,7 @@ Plateforme universitaire complète du cycle de vie des manifestations scientifiq
 - **E-mails** : Nodemailer + MailHog (`:1025` / `:8025`) + boîte de développement intégrée `/dev/emails`
 - **Auth & Sécurité** : JWT signé (`jose`) en cookie `HttpOnly` + RBAC serveur par rôle global (`A1..N4`, `EXTERNAL`) et par événement
 - **PDF & QR** : `pdf-lib` + `qrcode`
+- **Images des manifestations** : choix dans la bibliothèque intégrée ou téléversement JPEG/PNG/WebP (5 Mo maximum), stockés en mode local ou S3.
 - **Documentation API** : OpenAPI 3.0 (`/api/openapi.json`) + explorateur interactif (`/api/docs`)
 
 ---

@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, Save, Send, AlertTriangle, Info } from "lucide-react";
+import { EventImageSelector, type EventImageSelection } from "@/components/EventImageSelector";
 
 interface FacultyOption {
   id: string;
@@ -94,6 +95,7 @@ export function NewEventForm({
     { label: "Impression badges, actes & kits", amount: 100000 },
   ]);
   const [themes, setThemes] = useState([{ title: "", description: "" }]);
+  const [imageSelection, setImageSelection] = useState<EventImageSelection>(null);
 
   const [faculties, setFaculties] = useState<FacultyOption[]>([]);
   const [rooms, setRooms] = useState<RoomOption[]>([]);
@@ -205,40 +207,48 @@ export function NewEventForm({
     try {
       const validThemes = themes.filter((t) => t.title.trim().length >= 2);
       const validBudget = budgetBreakdown.filter((b) => b.label.trim().length >= 2);
+      const eventData = {
+        title,
+        titleEn: titleEn || null,
+        type,
+        organizingEntityType,
+        facultyId: organizingEntityType === "RECTORATE" ? null : facultyId || null,
+        departmentId:
+          organizingEntityType === "DEPARTMENT" || organizingEntityType === "LAB"
+            ? departmentId || null
+            : null,
+        laboratoryId: organizingEntityType === "LAB" ? laboratoryId || null : null,
+        format,
+        startDate,
+        endDate,
+        submissionDeadline: submissionDeadline || null,
+        venue: venue || (format === "ONLINE" ? "Plateforme visio PUI-R6" : ""),
+        roomCode: format === "ONLINE" ? null : roomCode || null,
+        objectives,
+        estimatedBudget,
+        budgetBreakdown: validBudget,
+        capacityInPerson: Number(capacityInPerson),
+        reviewersPerSubmission: Number(reviewersPerSubmission),
+        feePresenter: Number(feePresenter),
+        feeListener: Number(feeListener),
+        feeStudent: Number(feeStudent),
+        feePresenterOnline: Number(feePresenterOnline),
+        feeListenerOnline: Number(feeListenerOnline),
+        feeStudentOnline: Number(feeStudentOnline),
+        themes: validThemes,
+        action,
+      };
+      const formData = new FormData();
+      formData.append("event", JSON.stringify(eventData));
+      if (imageSelection?.kind === "library") {
+        formData.append("imageLibraryPath", imageSelection.path);
+      } else if (imageSelection?.kind === "upload") {
+        formData.append("image", imageSelection.file);
+      }
+
       const res = await fetch("/api/events", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          titleEn: titleEn || null,
-          type,
-          organizingEntityType,
-          facultyId: organizingEntityType === "RECTORATE" ? null : facultyId || null,
-          departmentId:
-            organizingEntityType === "DEPARTMENT" || organizingEntityType === "LAB"
-              ? departmentId || null
-              : null,
-          laboratoryId: organizingEntityType === "LAB" ? laboratoryId || null : null,
-          format,
-          startDate,
-          endDate,
-          submissionDeadline: submissionDeadline || null,
-          venue: venue || (format === "ONLINE" ? "Plateforme visio PUI-R6" : ""),
-          roomCode: format === "ONLINE" ? null : roomCode || null,
-          objectives,
-          estimatedBudget,
-          budgetBreakdown: validBudget,
-          capacityInPerson: Number(capacityInPerson),
-          reviewersPerSubmission: Number(reviewersPerSubmission),
-          feePresenter: Number(feePresenter),
-          feeListener: Number(feeListener),
-          feeStudent: Number(feeStudent),
-          feePresenterOnline: Number(feePresenterOnline),
-          feeListenerOnline: Number(feeListenerOnline),
-          feeStudentOnline: Number(feeStudentOnline),
-          themes: validThemes,
-          action,
-        }),
+        body: formData,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -559,6 +569,17 @@ export function NewEventForm({
           {objectivesTooShort && (
             <p className="text-xs text-[#C8252C] mt-1">Minimum 10 caractères requis.</p>
           )}
+        </div>
+
+        <div className="md:col-span-2">
+          <label className="mb-2 block text-sm font-semibold text-slate-800">
+            Image de la manifestation
+          </label>
+          <EventImageSelector
+            initialImageSrc={null}
+            selection={imageSelection}
+            onChange={setImageSelection}
+          />
         </div>
       </div>
 

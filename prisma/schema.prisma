@@ -340,6 +340,8 @@ model Event {
   laboratory             Laboratory?          @relation(fields: [laboratoryId], references: [id], onDelete: SetNull)
   format                 EventFormat          @default(IN_PERSON)
   status                 EventStatus          @default(DRAFT)
+  imageKey               String?              @db.VarChar(255)
+  imageContentType       String?              @db.VarChar(100)
   currentValidationLevel ValidationLevel?
   startDate              DateTime
   endDate                DateTime

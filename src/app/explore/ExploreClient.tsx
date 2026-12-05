@@ -2,9 +2,11 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { AppShell, type ShellUser } from "@/components/AppShell";
 import { InterestToggle } from "@/components/InterestToggle";
 import { useLanguage } from "@/components/LanguageProvider";
+import { getEventImageSrc } from "@/lib/event-image-library";
 import { Bell, Search, SlidersHorizontal, Sparkles, TrendingUp, CalendarDays, MapPin } from "lucide-react";
 
 interface EventItem {
@@ -15,6 +17,7 @@ interface EventItem {
   titleAr: string | null;
   type: string;
   format: string;
+  imageKey: string | null;
   startDate: string;
   endDate: string;
   venue: string;
@@ -124,15 +127,28 @@ export function ExploreClient({
   const trending = [...events].sort((a, b) => b._count.registrations - a._count.registrations).slice(0, 6);
   const upcoming = [...events].sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()).slice(0, 6);
 
-  function EventGrid({ items }: { items: EventItem[] }) {
+  function renderEventGrid(items: EventItem[]) {
     if (items.length === 0) {
       return <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">Aucune manifestation ne correspond aux filtres.</div>;
     }
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {items.map((event, index) => (
+        {items.map((event) => {
+          const imageSrc = getEventImageSrc(event.id, event.imageKey);
+          return (
           <article key={event.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-            <div className={`h-32 ${index % 3 === 0 ? "bg-[#00843D]" : index % 3 === 1 ? "bg-slate-700" : "bg-[#C8252C]"}`} />
+            <div className="relative h-32 overflow-hidden bg-slate-100">
+              {imageSrc && (
+                <Image
+                  src={imageSrc}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                  className="object-cover"
+                />
+              )}
+            </div>
             <div className="p-4">
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-full bg-[#EBF7F0] px-2.5 py-1 text-[11px] font-bold text-[#00662F]">{event.scientificDomain || event.type}</span>
@@ -148,7 +164,8 @@ export function ExploreClient({
               </div>
             </div>
           </article>
-        ))}
+          );
+        })}
       </div>
     );
   }
@@ -182,10 +199,10 @@ export function ExploreClient({
           )}
         </section>
 
-        {recommended.length > 0 && <Section title="Recommended for You / Recommandé pour vous" icon={<Sparkles />}><EventGrid items={recommended.slice(0, 6)} /></Section>}
-        <Section title="Trending Scientific Events" icon={<TrendingUp />}><EventGrid items={trending} /></Section>
-        <Section title="Upcoming Events" icon={<CalendarDays />}><EventGrid items={upcoming} /></Section>
-        <Section title="Continue Exploring" icon={<SlidersHorizontal />}><EventGrid items={events} /></Section>
+        {recommended.length > 0 && <Section title="Recommended for You / Recommandé pour vous" icon={<Sparkles />}>{renderEventGrid(recommended.slice(0, 6))}</Section>}
+        <Section title="Trending Scientific Events" icon={<TrendingUp />}>{renderEventGrid(trending)}</Section>
+        <Section title="Upcoming Events" icon={<CalendarDays />}>{renderEventGrid(upcoming)}</Section>
+        <Section title="Continue Exploring" icon={<SlidersHorizontal />}>{renderEventGrid(events)}</Section>
       </div>
       <style jsx global>{`.discovery-select{min-width:170px;border:1px solid #cbd5e1;border-radius:.75rem;padding:.55rem .7rem;font-size:.8rem;background:white}`}</style>
     </AppShell>
