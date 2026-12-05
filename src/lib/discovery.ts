@@ -47,8 +47,14 @@ export function eventSearchText(event: Pick<DiscoveryEvent,
 }
 
 export function includesTopic(text: string, topic: string) {
+  const normalizedText = text.trim().toLocaleLowerCase();
   const normalizedTopic = topic.trim().toLocaleLowerCase();
-  return normalizedTopic.length > 1 && text.includes(normalizedTopic);
+  if (normalizedTopic.length <= 1) return false;
+  if (normalizedText.includes(normalizedTopic)) return true;
+  if (normalizedTopic === "ai") {
+    return normalizedText.includes("artificial intelligence");
+  }
+  return false;
 }
 
 export async function notifyPublishedEventMatches(eventId: string) {
