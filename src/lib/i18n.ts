@@ -17,6 +17,8 @@ export const TRANSLATIONS = {
     noNotifications: "Aucune notification.",
     nav: {
       dashboard: "Tableau de bord",
+      financial: "Analyse financière",
+      attendance: "Inscriptions & présences",
       agenda: "Agenda consolidé",
       events: "Manifestations",
       newEvent: "Nouvelle proposition",
@@ -199,6 +201,8 @@ export const TRANSLATIONS = {
     noNotifications: "No notifications.",
     nav: {
       dashboard: "Dashboard",
+      financial: "Financial Analytics",
+      attendance: "Registrations & Attendance",
       agenda: "Consolidated Agenda",
       events: "Scientific Events",
       newEvent: "New Proposal",
@@ -381,6 +385,8 @@ export const TRANSLATIONS = {
     noNotifications: "لا توجد إشعارات.",
     nav: {
       dashboard: "لوحة القيادة",
+      financial: "التحليلات المالية",
+      attendance: "التسجيلات والحضور",
       agenda: "الأجندة الموحدة",
       events: "التظاهرات العلمية",
       newEvent: "مقترح تظاهرة جديدة",

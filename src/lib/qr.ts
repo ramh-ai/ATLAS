@@ -32,11 +32,11 @@ function signingSecret(): string {
 }
 
 export function generateOpaqueQrCode(prefix = "QR"): string {
-  const random = crypto.randomBytes(18).toString("base64url");
+  const random = crypto.randomBytes(18).toString("hex");
   const signature = crypto
     .createHmac("sha256", signingSecret())
     .update(random)
-    .digest("base64url")
+    .digest("hex")
     .slice(0, 16);
   return `${prefix}-${random}-${signature}`;
 }
@@ -50,7 +50,7 @@ export function verifyOpaqueQrCode(code: string): boolean {
   const expected = crypto
     .createHmac("sha256", signingSecret())
     .update(random)
-    .digest("base64url")
+    .digest("hex")
     .slice(0, 16);
   return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
 }

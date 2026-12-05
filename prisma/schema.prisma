@@ -126,6 +126,17 @@ enum AttendanceMode {
   ONLINE
 }
 
+enum ExpenseCategory {
+  TRANSPORTATION
+  ACCOMMODATION
+  CATERING
+  MATERIALS
+  PRINTING
+  EQUIPMENT
+  GUEST_SPEAKERS
+  OTHER
+}
+
 enum RegistrationCategory {
   PRESENTER
   LISTENER
@@ -302,6 +313,7 @@ model User {
   savedSubmissions     SavedSubmission[]
   auditLogs            AuditLog[]
   notifications        Notification[]
+  recordedExpenses     EventExpense[]
 }
 
 model Event {
@@ -373,7 +385,27 @@ model Event {
   invitedSpeakers     InvitedSpeaker[]
   registrations       Registration[]
   documents           GeneratedDocument[]
+  expenses            EventExpense[]
   savedBy             SavedEvent[]
+}
+
+model EventExpense {
+  id                 String          @id @default(cuid())
+  eventId            String
+  event              Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  category           ExpenseCategory
+  description        String          @db.Text
+  estimatedAmount    Float
+  actualAmount       Float?
+  expenseDate        DateTime
+  supportingDocument String?         @db.VarChar(255)
+  recordedById       String?
+  recordedBy         User?           @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([eventId, expenseDate])
+  @@index([recordedById])
 }
 
 model Validation {
